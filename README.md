@@ -176,3 +176,7 @@ The device job now follows q2-pico8's verified V1.36 firmware/sysroot procedure 
 ## Visible controls and menu navigation
 
 The target now draws thin directional and fire outlines plus inventory/map/pause targets in the same coordinates as touch hit testing. Wheel and Previous/Next navigate up/down outside normal gameplay, and change weapons during gameplay. Centre retains the engine's jump/confirm mapping. Mode transitions clear old directional/weapon pulses. The overlay is always visible for now; Bluetooth mappings are unchanged. Tests cover overlay coordinates and menu transition clearing. Touch-release recovery, controller-specific overlay hiding, and physical validation remain outstanding. No playable release is claimed.
+
+## Touch release recovery and controller presentation
+
+The input adapter now observes the kernel hyn_ts touchscreen (or Q2_TOUCHDEV override), without grabbing it, and clears missed touch releases after 300 ms. It falls back to the firmware socket if the event device cannot be opened. A non-neutral Bluetooth packet hides the overlay until the next local touch/button/wheel action. This is last-input-mode detection, not Bluetooth connection detection. Host tests exercise cancellation and mode switching; hardware permissions and event delivery remain unverified. QEMU startup remains a separate required gate.

@@ -8,6 +8,8 @@
 #include <stdio.h>
 
 static int fd=-1;
+static int overlay=1;
+void q2_video_overlay(int visible){overlay=!!visible;}
 static uint32_t *fb;
 static size_t bytes, stride, offset;
 
@@ -94,6 +96,6 @@ int q2_video_present(const uint32_t *src,size_t pitch)
 {
     if (!fb) return -1;
     int rc=q2_rotate_frame(fb+offset,stride,bytes/4-offset,src,pitch);
-    if(!rc)q2_draw_controls(fb+offset,stride,bytes/4-offset);
+    if(!rc&&overlay)q2_draw_controls(fb+offset,stride,bytes/4-offset);
     return rc;
 }

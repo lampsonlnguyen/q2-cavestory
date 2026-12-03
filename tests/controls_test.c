@@ -27,5 +27,15 @@ int main(void){
  assert(q2_control_sample(&menu,103)&C_DOWN);
  q2_control_menu(&menu,0);
  assert(!(q2_control_sample(&menu,104)&(C_UP|C_DOWN)));
+ q2_controls touch={0};
+ assert(q2_control_event(&touch,"t d 10 264",1));
+ q2_touch_cancel(&touch);
+ assert(q2_control_sample(&touch,2)==0);
+ assert(q2_pad_event(&touch,"p 1 0 0 0 0 0 0\n"));
+ assert(touch.pad_mode);
+ assert(q2_pad_event(&touch,"p 0 0 0 0 0 0 0\n"));
+ assert(touch.pad_mode);
+ assert(q2_control_event(&touch,"t d 10 264",3));
+ assert(!touch.pad_mode);
  return 0;
 }

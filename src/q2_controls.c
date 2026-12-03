@@ -10,6 +10,7 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
  char action,extra; int k,x,y;
  if(sscanf(line,"k %c %d %c",&action,&k,&extra)==2){
   if(action!='d'&&action!='u')return 0;
+  c->pad_mode=0;
   unsigned bit=0;
   switch(k){case 170:bit=C_PAUSE;break;case 171:bit=C_FIRE;break;
    case 222:case 172:bit=c->menu?C_UP:C_PREV;break;case 223:case 173:bit=c->menu?C_DOWN:C_NEXT;break;
@@ -22,10 +23,11 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
   change(c,&c->physical,action=='d'?(c->physical&~clear)|bit:c->physical&~clear);return 1;
  }
  if(sscanf(line,"w %d %c",&k,&extra)==1){
-  if(k){change(c,&c->wheel,k>0?(c->menu?C_UP:C_PREV):(c->menu?C_DOWN:C_NEXT));c->wheel_at=now;}return 1;
+  if(k){c->pad_mode=0;change(c,&c->wheel,k>0?(c->menu?C_UP:C_PREV):(c->menu?C_DOWN:C_NEXT));c->wheel_at=now;}return 1;
  }
  if(!strncmp(line,"t u",3)){change(c,&c->touch,0);return 1;}
  if(sscanf(line,"t %c %d %d %c",&action,&x,&y,&extra)==3&&(action=='d'||action=='m')){
+  c->pad_mode=0;
   unsigned b=0;
   if(x>=0&&x<375&&y>=0&&y<320){
    if(x<108&&y>=208){
@@ -58,7 +60,12 @@ int q2_pad_event(q2_controls *c,const char *line){
  if(b&0x20)v|=C_NEXT;
  if(b&0x40)v|=C_MAP;
  if(b&0x80)v|=C_PAUSE;
+ if(v)c->pad_mode=1;
  change(c,&c->pad,v);return 1;
+}
+void q2_touch_cancel(q2_controls *c){
+ c->edges &= ~(c->touch & ~(c->physical|c->pad|c->wheel));
+ c->touch=0;
 }
 void q2_control_menu(q2_controls *c,int menu){
  if(c->menu==menu)return;

@@ -7,12 +7,51 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <fcntl.h>
+#include <linux/input.h>
+#include "q2_video.h"
 static q2_controls state;
 #ifdef Q2_TARGET
 extern "C" int q2_engine_menu(void);
 #endif
 static int input=-1,pad=-1,started,quit_sent;
 static unsigned delivered;
+static int touchfd=-1;
+static bool lifted=false;
+static unsigned lift_at;
+static void open_touch(){
+ const char *override_path=getenv("Q2_TOUCHDEV");
+ if(override_path){touchfd=open(override_path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);return;}
+ FILE *fp=fopen("/proc/bus/input/devices","r");
+ if(!fp)return;
+ char line[512];bool found=false;
+ while(fgets(line,sizeof line,fp)){
+  if(!strncmp(line,"N: ",3))found=strstr(line,"hyn_ts")!=NULL;
+  if(found&&!strncmp(line,"H: Handlers=",12)){
+   char *p=strstr(line,"event");
+   if(p){int num;if(sscanf(p,"event%d",&num)==1&&num>=0){
+    char path[64];snprintf(path,sizeof path,"/dev/input/event%d",num);
+    touchfd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
+   }}
+   break;
+  }
+ }
+ fclose(fp);
+}
+static void recover_touch(unsigned now){
+ if(touchfd<0)return;
+ struct input_event ev;
+ for(int i=0;i<128;i++){
+  ssize_t n=read(touchfd,&ev,sizeof ev);
+  if(n!=(ssize_t)sizeof ev)break;
+  if(ev.type==EV_KEY&&ev.code==BTN_TOUCH){
+   lifted=ev.value==0;
+   if(lifted)lift_at=now;
+  }
+ }
+ if(lifted&&now-lift_at>=300)q2_touch_cancel(&state);
+}
+
 static const char input_path[]="/tmp/q2-cavestory.input.sock";
 static const char pad_path[]="/tmp/q2-devices.pad";
 static int bind_input(const char *path){
@@ -26,6 +65,7 @@ static int bind_input(const char *path){
  return fd;
 }
 static void close_inputs(){
+ if(touchfd>=0)close(touchfd);
  if(input>=0){close(input);unlink(input_path);}
  if(pad>=0){close(pad);unlink(pad_path);}
 }
@@ -47,6 +87,7 @@ extern "C" int __wrap_SDL_PollEvent(SDL_Event *event){
   started=1;input=bind_input(input_path);pad=bind_input(pad_path);
   if(input<0)fprintf(stderr,"q2 controls: input socket unavailable\n");
   if(pad<0)fprintf(stderr,"q2 controls: Bluetooth socket unavailable\n");
+  open_touch();
   atexit(close_inputs);
  }
  /* Refresh once per drained SDL event batch, so quick taps persist for a frame. */
@@ -58,6 +99,8 @@ extern "C" int __wrap_SDL_PollEvent(SDL_Event *event){
   q2_control_menu(&state,q2_engine_menu());
 #endif
   drain(input,false,now);drain(pad,true,now);
+  recover_touch(now);
+  q2_video_overlay(!state.pad_mode);
   desired=q2_control_sample(&state,now);batch=true;
  }
  if(state.quit&&!quit_sent){memset(event,0,sizeof *event);event->type=SDL_QUIT;quit_sent=1;return 1;}
