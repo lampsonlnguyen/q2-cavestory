@@ -1,1 +1,99 @@
-# q2-cavestory
+# Q2 Cave Story
+
+Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
+
+**Status: planning; no playable build or hardware benchmarks yet.**
+
+## Goals
+
+- Preserve original gameplay, maps, dialogue, sprites, soundtrack, sound effects and endings.
+- Run natively on little-endian MIPS Linux, without emulation or a dedicated GPU.
+- Prioritize responsive controls, low memory usage and battery efficiency.
+- Support built-in controls and Bluetooth gamepads.
+
+## Architecture
+
+Start by evaluating the [EXL NXEngine port](https://github.com/EXL/NXEngine), which targets older handhelds including MIPS-based Dingoo devices. Pin the selected upstream revision and retain its license and attribution. Compare with [NXEngine-evo](https://github.com/nxengine/nxengine-evo) if needed. Keep engine changes minimal and isolate Q2-specific platform code.
+
+Original freeware game data → NXEngine C++ gameplay → Q2 graphics, input, audio and storage adapters → standalone Q2 Pod card app.
+
+Use the established Q2 MIPS toolchain and matching stock firmware sysroot. Verify ABI, C++ runtime and available SDL dependencies before choosing between a minimal SDL compatibility layer and direct platform adapters. Do not assume an SDL installation or GPU is available.
+
+## Development roadmap
+
+### M1 — Foundation (0.1.0)
+- [ ] Audit upstream engine, dependencies and licenses; pin revision.
+- [ ] Establish desktop baseline and MIPS cross-build.
+- [ ] Verify executable architecture, ABI and dynamic dependencies.
+- [ ] Add reproducible build instructions and GitHub Actions.
+- [ ] Launch a proof of concept on actual Q2 hardware.
+
+### M2 — Graphics (0.2.0)
+- [ ] Adapt software rendering to Q2 framebuffer, verifying pixel format, stride and rotation.
+- [ ] Preserve original 320 × 240 aspect ratio; letterbox or offer optional scaling.
+- [ ] Verify title screen, sprites, tiles, HUD, dialogue and transitions.
+- [ ] Minimize allocations and unnecessary framebuffer copies.
+
+### M3 — Controls (0.2.0)
+- [ ] Map built-in buttons and wheel using existing Q2 app input conventions.
+- [ ] Support held buttons, simultaneous movement/jump/fire and up/down aiming.
+- [ ] Investigate absolute wheel position if exposed; avoid requiring it.
+- [ ] Prioritize Bluetooth gamepad support using Q2-Controller as reference.
+- [ ] Add configurable mappings, pause and safe exit; release held inputs on disconnect.
+
+### M4 — Audio (0.3.0)
+- [ ] Preserve Organya music and original sound effects.
+- [ ] Integrate ALSA or compatible lightweight audio backend.
+- [ ] Verify sample rate, buffering, underruns and music timing.
+- [ ] Add music/effects volume and mute options; release audio cleanly on exit.
+
+### M5 — Gameplay and persistence (0.4.0)
+- [ ] Verify original maps, weapons, bosses, cutscenes, dialogue and endings.
+- [ ] Preserve upstream gameplay timing and behavior.
+- [ ] Store saves and settings in writable SD-card application data.
+- [ ] Test save/load, restart, missing/corrupt data and interrupted writes.
+
+### M6 — Q2 Pod integration (0.5.0)
+- [ ] Add native card launcher and manifest following current Q2 Pod conventions.
+- [ ] Add native-looking menus and icons (52px icon.png, 40px icon-40.png, transparent white pane.png up to 96px for Q2 Pod 1.9.6).
+- [ ] Ensure clean launch/exit, resource ownership and return to the system UI.
+- [ ] Document installation, game data placement and controls.
+
+### M7 — Optimization and validation (0.9.0)
+- [ ] Measure frame timing, peak RSS, CPU usage, input latency and audio underruns on device.
+- [ ] Test demanding rooms, boss fights and long sessions.
+- [ ] Profile rendering and audio before optimizing.
+- [ ] Check battery consumption, suspend/resume, controller reconnect and low-memory behavior.
+- [ ] Complete playthroughs and regression checks against desktop baseline.
+
+### M8 — Public release (1.0.0)
+- [ ] Automate MIPS build, tests, tagged release and installable ZIP packaging.
+- [ ] Verify App Store compatibility and clean installation.
+- [ ] Publish documentation, licenses, known limitations and hardware test results.
+- [ ] Distribute game assets only if redistribution terms explicitly permit it; otherwise provide user-supplied freeware data setup.
+
+## Initial engineering targets (not measured)
+
+| Metric | Target |
+| --- | --- |
+| Gameplay timing | Original 50 Hz logic; aim for 50 FPS |
+| Working memory | Prefer peak RSS <= 32 MiB within Q2's 128 MB physical RAM |
+| Input latency | Aim for <= 40 ms |
+| Graphics | Software rendering, no dedicated GPU |
+| Audio | Original music and effects without audible underruns |
+
+If targets cannot be met, preserve gameplay timing and responsiveness before visual enhancements. Confirm actual available memory and display geometry on hardware.
+
+## References
+
+- [EXL/NXEngine](https://github.com/EXL/NXEngine)
+- [NXEngine-evo](https://github.com/nxengine/nxengine-evo)
+- [Original Cave Story freeware downloads](https://www.cavestory.one/download/cave-story.php)
+- [Q2 Pod](https://github.com/DiamondBond/q2-pod)
+- [Q2 Bluetooth Controller](https://github.com/Carbon-66/Q2-Controller)
+
+Cave Story was created by Daisuke Amaya (Pixel). Engine and original game assets have separate licensing considerations. This is an unofficial port. Freeware availability does not automatically grant redistribution rights.
+
+## Immediate next step
+
+M1: establish the pinned engine baseline, cross-compile for Q2, and verify a native executable on physical hardware before investing in platform integration. The largest expected usability risk is simultaneous actions with built-in controls; Bluetooth support is a priority. No implementation, compatibility or performance claims are made until tested.
