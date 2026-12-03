@@ -12,14 +12,17 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
   if(action!='d'&&action!='u')return 0;
   unsigned bit=0;
   switch(k){case 170:bit=C_PAUSE;break;case 171:bit=C_FIRE;break;
-   case 222:case 172:bit=C_PREV;break;case 223:case 173:bit=C_NEXT;break;
+   case 222:case 172:bit=c->menu?C_UP:C_PREV;break;case 223:case 173:bit=c->menu?C_DOWN:C_NEXT;break;
    case 218:bit=C_JUMP;break;default:return 0;}
   if(k==170){if(action=='d'&&!c->return_down){c->return_down=1;c->return_at=now;}
    if(action=='u'){if(c->return_down&&now-c->return_at>=700)c->quit=1;c->return_down=0;}}
-  change(c,&c->physical,action=='d'?c->physical|bit:c->physical&~bit);return 1;
+  unsigned clear=bit;
+  if(k==222||k==172)clear=C_UP|C_PREV;
+  if(k==223||k==173)clear=C_DOWN|C_NEXT;
+  change(c,&c->physical,action=='d'?(c->physical&~clear)|bit:c->physical&~clear);return 1;
  }
  if(sscanf(line,"w %d %c",&k,&extra)==1){
-  if(k){change(c,&c->wheel,k>0?C_PREV:C_NEXT);c->wheel_at=now;}return 1;
+  if(k){change(c,&c->wheel,k>0?(c->menu?C_UP:C_PREV):(c->menu?C_DOWN:C_NEXT));c->wheel_at=now;}return 1;
  }
  if(!strncmp(line,"t u",3)){change(c,&c->touch,0);return 1;}
  if(sscanf(line,"t %c %d %d %c",&action,&x,&y,&extra)==3&&(action=='d'||action=='m')){
@@ -56,6 +59,13 @@ int q2_pad_event(q2_controls *c,const char *line){
  if(b&0x40)v|=C_MAP;
  if(b&0x80)v|=C_PAUSE;
  change(c,&c->pad,v);return 1;
+}
+void q2_control_menu(q2_controls *c,int menu){
+ if(c->menu==menu)return;
+ c->menu=menu;
+ c->physical&=~(C_PREV|C_NEXT|C_UP|C_DOWN);
+ c->wheel=0;
+ c->edges&=~(C_PREV|C_NEXT|C_UP|C_DOWN);
 }
 unsigned q2_control_sample(q2_controls *c,unsigned now){
  if(c->return_down&&now-c->return_at>=700)c->quit=1;

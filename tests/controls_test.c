@@ -19,5 +19,13 @@ int main(void){
  assert(!(q2_control_sample(&c,150)&C_NEXT));
  assert(q2_control_event(&c,"k d 170",200));
  q2_control_sample(&c,900);assert(c.quit);
+ q2_controls menu={0};
+ q2_control_menu(&menu,1);
+ assert(q2_control_event(&menu,"w 8",100));
+ assert(q2_control_sample(&menu,101)&C_UP);
+ assert(q2_control_event(&menu,"k d 223",102));
+ assert(q2_control_sample(&menu,103)&C_DOWN);
+ q2_control_menu(&menu,0);
+ assert(!(q2_control_sample(&menu,104)&(C_UP|C_DOWN)));
  return 0;
 }

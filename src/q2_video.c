@@ -26,6 +26,37 @@ int q2_rotate_frame(uint32_t *dst, size_t s, size_t n,
         }
     return 0;
 }
+/* Draw thin high-contrast touch targets in the logical landscape coordinates.
+ * Keep the game image visible beneath the outlines. */
+static void mark(uint32_t *d,size_t s,int x,int y){
+ if(x>=0&&x<Q2_W&&y>=0&&y<Q2_H)d[(size_t)x*s+Q2_H-1-y]=0xffd0d8e0;
+}
+static void ring(uint32_t *d,size_t s,int cx,int cy,int r){
+ for(int x=-r;x<=r;x++)for(int y=-r;y<=r;y++){
+  int a=x*x+y*y;
+  if(a<=r*r&&a>=(r-2)*(r-2))mark(d,s,cx+x,cy+y);
+ }
+}
+void q2_draw_controls(uint32_t *d,size_t s,size_t n){
+ if(!d||s<Q2_H||s>n/Q2_W)return;
+ ring(d,s,54,264,40);
+ for(int i=-26;i<=26;i++){mark(d,s,54+i,264);mark(d,s,54,264+i);}
+ ring(d,s,317,300,18);
+ for(int i=-7;i<=7;i++){mark(d,s,317+i,300);mark(d,s,317,300+i);}
+ for(int k=0;k<3;k++){
+  int x=k*125+8;
+  for(int i=0;i<109;i++){mark(d,s,x+i,8);mark(d,s,x+i,31);}
+  for(int i=8;i<=31;i++){mark(d,s,x,i);mark(d,s,x+108,i);}
+ }
+ /* I = inventory, M = map, two bars = pause. */
+ for(int y=13;y<=26;y++){mark(d,s,62,y);mark(d,s,308,y);mark(d,s,316,y);}
+ for(int i=-5;i<=5;i++){mark(d,s,62+i,13);mark(d,s,62+i,26);}
+ for(int i=0;i<=6;i++){
+  mark(d,s,181,13+i);mark(d,s,181,20+i);
+  mark(d,s,193,13+i);mark(d,s,193,20+i);
+  mark(d,s,181+i,13+i);mark(d,s,193-i,13+i);
+ }
+}
 void q2_video_close(void)
 {
     if (fb) munmap(fb,bytes);
@@ -62,5 +93,7 @@ fail:
 int q2_video_present(const uint32_t *src,size_t pitch)
 {
     if (!fb) return -1;
-    return q2_rotate_frame(fb+offset,stride,bytes/4-offset,src,pitch);
+    int rc=q2_rotate_frame(fb+offset,stride,bytes/4-offset,src,pitch);
+    if(!rc)q2_draw_controls(fb+offset,stride,bytes/4-offset);
+    return rc;
 }

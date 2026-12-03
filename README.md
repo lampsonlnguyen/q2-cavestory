@@ -172,3 +172,7 @@ The device job now follows q2-pico8's verified V1.36 firmware/sysroot procedure 
 ## MIPS ELF compatibility follow-up
 
 [Run 47218615236](https://github.com/lampsonlnguyen/q2-cavestory/actions/runs/47218615236) linked the complete engine successfully after the atexit fix. The ABI gate rejected ELF flags 0x70001007 (missing NaN2008). Following q2-pico8, the build now restores the NaN2008 header bit and runs guarded executable C++ constructors before engine startup. This flag correction does not convert legacy library floating-point behavior; mixed-ABI correctness is still a risk. The existing ELF gate and real-engine QEMU smoke test remain mandatory. No physical compatibility or release is claimed.
+
+## Visible controls and menu navigation
+
+The target now draws thin directional and fire outlines plus inventory/map/pause targets in the same coordinates as touch hit testing. Wheel and Previous/Next navigate up/down outside normal gameplay, and change weapons during gameplay. Centre retains the engine's jump/confirm mapping. Mode transitions clear old directional/weapon pulses. The overlay is always visible for now; Bluetooth mappings are unchanged. Tests cover overlay coordinates and menu transition clearing. Touch-release recovery, controller-specific overlay hiding, and physical validation remain outstanding. No playable release is claimed.

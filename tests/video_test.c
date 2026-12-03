@@ -26,5 +26,10 @@ int main(void){
     assert(q2_rotate_frame(dst,S,Q2_W*S-1,src,pitch)==-1);
     assert(q2_rotate_frame(dst,Q2_H-1,Q2_W*S,src,pitch)==-1);
     assert(q2_rotate_frame(dst,S,Q2_W*S,src,GAME_W-1)==-1);
+    q2_draw_controls(dst,S,Q2_W*S);
+    assert(dst[at(54,264)]==0xffd0d8e0);
+    assert(dst[at(317,300)]==0xffd0d8e0);
+    assert(dst[at(8,8)]==0xffd0d8e0);
+    assert(dst[Q2_W*S]==0xdeadbeef);
     puts("Q2 video rotation, borders, stride and bounds OK");
 }

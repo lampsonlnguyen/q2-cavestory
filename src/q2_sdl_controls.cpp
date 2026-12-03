@@ -8,6 +8,9 @@
 #include <string.h>
 #include <stdio.h>
 static q2_controls state;
+#ifdef Q2_TARGET
+extern "C" int q2_engine_menu(void);
+#endif
 static int input=-1,pad=-1,started,quit_sent;
 static unsigned delivered;
 static const char input_path[]="/tmp/q2-cavestory.input.sock";
@@ -50,7 +53,11 @@ extern "C" int __wrap_SDL_PollEvent(SDL_Event *event){
  static unsigned desired;
  static bool batch=false;
  if(!batch){
-  unsigned now=SDL_GetTicks();drain(input,false,now);drain(pad,true,now);
+  unsigned now=SDL_GetTicks();
+#ifdef Q2_TARGET
+  q2_control_menu(&state,q2_engine_menu());
+#endif
+  drain(input,false,now);drain(pad,true,now);
   desired=q2_control_sample(&state,now);batch=true;
  }
  if(state.quit&&!quit_sent){memset(event,0,sizeof *event);event->type=SDL_QUIT;quit_sent=1;return 1;}

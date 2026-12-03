@@ -11,7 +11,7 @@ sdl=$(realpath "$Q2_SDL_PREFIX")
 test -f "$sysroot/lib/ld-linux-mipsn8.so.1"
 test -f "$sdl/include/SDL/SDL.h"
 
-flags="--sysroot=$sysroot -march=mips32r2 -mabi=32 -mfp64 -mnan=2008 -mabs=2008 -O2 -D_320X240"
+flags="--sysroot=$sysroot -march=mips32r2 -mabi=32 -mfp64 -mnan=2008 -mabs=2008 -O2 -D_320X240 -DQ2_TARGET"
 gcc_include=$("$Q2_CC" -print-file-name=include)
 headers="-nostdinc -isystem $gcc_include -isystem $sysroot/usr/include -isystem $sysroot/usr/include/mipsel-linux-gnu"
 : "${Q2_GCC8_ROOT:?Set Q2_GCC8_ROOT to extracted Buster libstdc++-8-dev}"
