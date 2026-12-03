@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "../src/q2_controls.h"
+#include <assert.h>
+int main(void){
+ q2_controls c={0};
+ assert(q2_control_event(&c,"k d 222",10));
+ assert(q2_control_event(&c,"k d 218",11));
+ assert(q2_control_event(&c,"t d 330 300",12));
+ assert(q2_control_sample(&c,13)==(C_LEFT|C_JUMP|C_FIRE));
+ assert(q2_control_event(&c,"t u",14));
+ assert(q2_control_sample(&c,15)==(C_LEFT|C_JUMP));
+ assert(q2_pad_event(&c,"p 4005 0 -13000 0 0 0 0\n"));
+ assert(q2_control_sample(&c,16)==(C_LEFT|C_RIGHT|C_UP|C_JUMP|C_FIRE));
+ assert(!q2_pad_event(&c,"p 4005 99999 0 0 0 0 0\n"));
+ assert(q2_pad_event(&c,"p 0 0 0 0 0 0 0\n"));
+ assert(q2_control_sample(&c,17)==(C_LEFT|C_JUMP));
+ assert(q2_control_event(&c,"w -8",20));
+ assert(q2_control_sample(&c,21)&C_NEXT);
+ assert(!(q2_control_sample(&c,150)&C_NEXT));
+ assert(q2_control_event(&c,"k d 170",200));
+ q2_control_sample(&c,900);assert(c.quit);
+ return 0;
+}
