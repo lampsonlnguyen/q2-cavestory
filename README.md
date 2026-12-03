@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: M1 in progress; build scripts committed, compilation and hardware validation pending.**
+**Status: M1 cross-build pending; M2 framebuffer prototype implemented, CI and hardware validation pending.**
 
 ## Goals
 
@@ -116,3 +116,9 @@ Q2_SDL_PREFIX=/path/to/target-sdl bash tools/build-q2.sh
 ```
 
 Use a compiler and target SDL libraries compatible with the firmware's glibc 2.28 and NaN2008 ABI. The Q2 PICO-8 port documents incompatible modern C++ runtimes and global constructor startup issues; do not assume the stock distro cross compiler is sufficient. The ELF check rejects incorrect architecture, loader, NaN mode and newer glibc symbol requirements; it does not certify dependency ABI or startup. No game assets are downloaded or packaged. Next: run the desktop build, produce compatible SDL dependencies or implement a minimal SDL adapter, then run the Q2 link probe and device startup test.
+
+## M2 framebuffer prototype
+
+The Q2 landscape canvas is 375 × 320 with rotated 320 × 375 physical framebuffer storage, following q2-pico8. The 320 × 240 game is centered at (27, 40), unscaled, with black borders. `src/q2_video.c` validates geometry, color fields, pitch and visible page bounds before mapping `/dev/fb0`. `src/q2_sdl_video.cpp` wraps NXEngine SDL_Flip and converts the SDL surface to RGB888 for presentation. Use a target SDL build with a working software video driver (try `SDL_VIDEODRIVER=dummy` for the prototype). SDL and SDL_ttf are still required. The prototype writes the visible page directly; page flipping, input, audio and device lifecycle are not yet integrated. CI exercises rotation, borders, stride and buffer bounds; no device compatibility or performance is claimed yet.
+
+Run the standalone mapping test: `cc -std=gnu11 -Wall -Wextra -Werror src/q2_video.c tests/video_test.c -o /tmp/video-test && /tmp/video-test`.
