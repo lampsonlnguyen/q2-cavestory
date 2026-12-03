@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include <SDL/SDL.h>
+#include "q2_audio.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+static unsigned volume=100;
+static int mono,swap;
+static void (*mix)(void *,Uint8 *,int);
+static void *mix_data;
+static void SDLCALL audio_callback(void *,Uint8 *stream,int len){
+ memset(stream,0,(size_t)len);
+ if(mix)mix(mix_data,stream,len);
+ q2_audio_transform((int16_t*)stream,(size_t)len/4,volume,mono,swap);
+}
+extern "C" int __real_SDL_OpenAudio(SDL_AudioSpec *,SDL_AudioSpec *);
+extern "C" int __wrap_SDL_OpenAudio(SDL_AudioSpec *desired,SDL_AudioSpec *obtained){
+ if(!desired||!obtained||desired->format!=AUDIO_S16SYS||desired->channels!=2)return -1;
+ SDL_AudioSpec spec=*desired;
+ mix=spec.callback;mix_data=spec.userdata;
+ spec.callback=audio_callback;spec.userdata=NULL;
+ /* Preserve the engine's sample clock and lock/callback semantics via SDL. */
+ for(int attempt=0;attempt<10;attempt++){
+  if(__real_SDL_OpenAudio(&spec,obtained)==0){
+   if(obtained->freq==desired->freq&&obtained->format==desired->format&&obtained->channels==2)return 0;
+   SDL_CloseAudio();break;
+  }
+  SDL_Delay(200);
+ }
+ fprintf(stderr,"q2 audio: ALSA unavailable, trying silent SDL driver\n");
+ SDL_QuitSubSystem(SDL_INIT_AUDIO);
+ setenv("SDL_AUDIODRIVER","dummy",1);
+ if(SDL_InitSubSystem(SDL_INIT_AUDIO)<0)return -1;
+ if(__real_SDL_OpenAudio(&spec,obtained)<0)return -1;
+ if(obtained->freq!=desired->freq||obtained->format!=desired->format||obtained->channels!=2){
+  SDL_CloseAudio();return -1;
+ }
+ return 0;
+}
+extern "C" int __real_main(int,char **);
+extern "C" int __wrap_main(int argc,char **argv){
+ if(!getenv("SDL_AUDIODRIVER"))setenv("SDL_AUDIODRIVER","alsa",1);
+ if(argc>1&&(!strcmp(argv[1],"plughw:0,0")||!strcmp(argv[1],"plug:bluealsa")))
+  setenv("AUDIODEV",argv[1],1);
+ if(argc>2)volume=q2_audio_volume(argv[2]);
+ mono=access("/tmp/q2mono",F_OK)==0;
+ swap=access("/tmp/q2swap",F_OK)==0;
+ /* Q2 launcher arguments are not NXEngine command-line options. */
+ return __real_main(1,argv);
+}
