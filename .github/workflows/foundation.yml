@@ -1,0 +1,19 @@
+name: NXEngine foundation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libsdl1.2-dev libsdl-ttf2.0-dev
+      - run: for script in tools/*.sh; do bash -n "$script"; done
+      - run: bash tools/build-host.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nxengine-host-diagnostic
+          path: build/nxengine/nx
