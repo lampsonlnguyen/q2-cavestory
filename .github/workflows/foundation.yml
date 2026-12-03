@@ -10,7 +10,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/prepare-assets.py build/game-assets
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libsdl1.2-dev
+      - run: bash tools/extract-assets.sh build/game-assets
   host:
     runs-on: ubuntu-24.04
     steps:
