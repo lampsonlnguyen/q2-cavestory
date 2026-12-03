@@ -19,9 +19,9 @@ mkdir -p build/q2
 "$Q2_CXX" $flags -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_controls.cpp -o "$PWD/build/q2/sdl-controls.o"
 "$Q2_CC" $flags -c src/q2_audio.c -o "$PWD/build/q2/audio.o"
 "$Q2_CXX" $flags -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_audio.cpp -o "$PWD/build/q2/sdl-audio.o"
-bash tools/fetch-engine.sh
-make -C build/nxengine -f Makefile.linux clean
-make -C build/nxengine -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
+bash tools/prepare-target.sh
+make -C build/nxengine-target -f Makefile.linux clean
+make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   CC="$Q2_CC" CXX="$Q2_CXX" LINK="$Q2_CXX" STRIP=true \
   "CFLAGS=$flags" "CXXFLAGS=$flags -std=gnu++98" \
   "INCPATH=-I$sdl/include/SDL -I$sdl/include -I." \
@@ -29,5 +29,5 @@ make -C build/nxengine -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   "OBJCOMP=$PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
   "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=main -lSDL -lSDL_ttf"
 mkdir -p build/q2
-cp build/nxengine/nx build/q2/nx
+cp build/nxengine-target/nx build/q2/nx
 bash tools/check-elf.sh build/q2/nx
