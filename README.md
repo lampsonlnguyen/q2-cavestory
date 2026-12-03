@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: M1 cross-build pending; M2 framebuffer and M3 controls prototypes implemented, CI and hardware validation pending.**
+**Status: M1 cross-build pending; M2 framebuffer, M3 controls and M4 audio prototypes implemented, CI and hardware validation pending.**
 
 ## Goals
 
@@ -128,3 +128,7 @@ Run the standalone mapping test: `cc -std=gnu11 -Wall -Wextra -Werror src/q2_vid
 Native Q2 key messages and optional Devices controller snapshots are translated into the original NXEngine SDL keyboard actions. Previous/Next move left/right, Return/Play aim up/down, Centre jumps, and wheel travel switches weapons. Bottom touch zones (left/middle/right) select inventory/map/fire; top-right pauses. These zones are not yet drawn on screen. Bluetooth maps D-pad/left stick to movement, A to jump, B/X to fire, Y to inventory, shoulder buttons to weapons, View to map and Menu to pause. Hold Return 700 ms to exit. Controller and native input combine, and neutral reports release controller keys. The bridge uses `/tmp/q2-cavestory.input.sock` and `/tmp/q2-devices.pad`; launcher manifest/protocol validation and stale socket recovery are pending. The controller service must send a neutral report on disconnect; abrupt service termination is not handled yet. Default engine keyboard mappings are assumed. No physical input test has been performed.
 
 Run the standalone input regression test: `cc -std=c11 -Wall -Wextra -Werror src/q2_controls.c tests/controls_test.c -o /tmp/controls-test && /tmp/controls-test`.
+
+## M4 audio prototype
+
+Keep the original NXEngine Organya/PXT mixer and SDL callback timing (16-bit stereo, 22,050 Hz). The Q2 adapter selects the SDL ALSA driver, accepts the launcher jack/BlueALSA routes via AUDIODEV, applies software volume unless hardware volume is indicated, and reads mono and channel-swap flags at startup. It retries the device open and attempts the SDL dummy driver on failure so the mixer clock can continue without sound. Requires target SDL built with ALSA and dummy drivers; exact sample format/rate required. USB routing, DAC mute/unmute, actual driver routing behavior, startup failure before SDL_OpenAudio, and hardware audio testing remain unresolved. No direct ALSA backend or verified sound output is claimed. The unit test covers PCM transformations, not the original game's soundtrack playback. No release is published.
