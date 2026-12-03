@@ -40,6 +40,12 @@ extern "C" int __wrap_SDL_OpenAudio(SDL_AudioSpec *desired,SDL_AudioSpec *obtain
 }
 extern "C" int __real_main(int,char **);
 extern "C" int __wrap_main(int argc,char **argv){
+ char *app=strdup(argv[0]);
+ if(!app)return 1;
+ char *slash=strrchr(app,'/');
+ if(slash){*slash=0;if(chdir(*app?app:"/")!=0){free(app);return 1;}}
+ free(app);
+ if(!getenv("SDL_VIDEODRIVER"))setenv("SDL_VIDEODRIVER","dummy",1);
  if(!getenv("SDL_AUDIODRIVER"))setenv("SDL_AUDIODRIVER","alsa",1);
  if(argc>1&&(!strcmp(argv[1],"plughw:0,0")||!strcmp(argv[1],"plug:bluealsa")))
   setenv("AUDIODEV",argv[1],1);

@@ -3,11 +3,11 @@
 #include <assert.h>
 int main(void){
  q2_controls c={0};
- assert(q2_control_event(&c,"k d 222",10));
+ assert(q2_control_event(&c,"t d 10 264",10));
  assert(q2_control_event(&c,"k d 218",11));
- assert(q2_control_event(&c,"t d 330 300",12));
+ assert(q2_control_event(&c,"k d 171",12));
  assert(q2_control_sample(&c,13)==(C_LEFT|C_JUMP|C_FIRE));
- assert(q2_control_event(&c,"t u",14));
+ assert(q2_control_event(&c,"k u 171",14));
  assert(q2_control_sample(&c,15)==(C_LEFT|C_JUMP));
  assert(q2_pad_event(&c,"p 4005 0 -13000 0 0 0 0\n"));
  assert(q2_control_sample(&c,16)==(C_LEFT|C_RIGHT|C_UP|C_JUMP|C_FIRE));

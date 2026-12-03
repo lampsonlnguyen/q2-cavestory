@@ -11,8 +11,8 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
  if(sscanf(line,"k %c %d %c",&action,&k,&extra)==2){
   if(action!='d'&&action!='u')return 0;
   unsigned bit=0;
-  switch(k){case 170:bit=C_UP;break;case 171:bit=C_DOWN;break;
-   case 222:case 172:bit=C_LEFT;break;case 223:case 173:bit=C_RIGHT;break;
+  switch(k){case 170:bit=C_PAUSE;break;case 171:bit=C_FIRE;break;
+   case 222:case 172:bit=C_PREV;break;case 223:case 173:bit=C_NEXT;break;
    case 218:bit=C_JUMP;break;default:return 0;}
   if(k==170){if(action=='d'&&!c->return_down){c->return_down=1;c->return_at=now;}
    if(action=='u'){if(c->return_down&&now-c->return_at>=700)c->quit=1;c->return_down=0;}}
@@ -25,8 +25,14 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
  if(sscanf(line,"t %c %d %d %c",&action,&x,&y,&extra)==3&&(action=='d'||action=='m')){
   unsigned b=0;
   if(x>=0&&x<375&&y>=0&&y<320){
-   if(y>=280)b=x<125?C_INV:x<250?C_MAP:C_FIRE;
-   else if(y<40&&x>=300)b=C_PAUSE;
+   if(x<108&&y>=208){
+    int dx=x-54,dy=y-264;
+    if(dx< -12)b|=C_LEFT;
+    if(dx>12)b|=C_RIGHT;
+    if(dy< -12)b|=C_UP;
+    if(dy>12)b|=C_DOWN;
+   } else if(y>=280&&x>=260)b=C_FIRE;
+   else if(y<40)b=x<125?C_INV:x<250?C_MAP:C_PAUSE;
   }
   change(c,&c->touch,b);return 1;
  }

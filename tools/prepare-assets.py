@@ -10,7 +10,11 @@ import tempfile
 import urllib.request
 import zipfile
 
-URL = "https://www.cavestory.org/downloads/cavestoryen.zip"
+URLS = (
+    "https://www.cavestory.one/downloads/cavestoryen.zip",
+    "https://distcache.FreeBSD.org/ports-distfiles/cavestoryen.zip",
+    "https://www.cavestory.org/downloads/cavestoryen.zip",
+)
 SHA256 = "aa87fa30bee9b4980640c7e104791354e0f1f6411ee0d45a70af70046aa0685f"
 SIZE = 1136575
 
@@ -51,9 +55,18 @@ def main():
     else:
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / "cavestoryen.zip"
-            with urllib.request.urlopen(URL, timeout=60) as source:
-                data = source.read(SIZE + 1)
-            archive.write_bytes(data)
+            for url in URLS:
+                try:
+                    with urllib.request.urlopen(url, timeout=30) as source:
+                        data = source.read(SIZE + 1)
+                    if len(data) != SIZE or hashlib.sha256(data).hexdigest() != SHA256:
+                        raise ValueError("checksum mismatch")
+                    archive.write_bytes(data)
+                    break
+                except (OSError, ValueError) as exc:
+                    print(f"{url}: {exc}")
+            else:
+                raise SystemExit("No mirror supplied the pinned archive")
             prepare(archive, dest)
     print("Original freeware files staged at", dest)
 
