@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: planning; no playable build or hardware benchmarks yet.**
+**Status: M1 in progress; build scripts committed, compilation and hardware validation pending.**
 
 ## Goals
 
@@ -22,7 +22,8 @@ Use the established Q2 MIPS toolchain and matching stock firmware sysroot. Verif
 ## Development roadmap
 
 ### M1 — Foundation (0.1.0)
-- [ ] Audit upstream engine, dependencies and licenses; pin revision.
+- [x] Identify upstream engine license (GPLv3), SDL dependencies and pin revision.
+- [ ] Finish dependency license audit before distributing binaries.
 - [ ] Establish desktop baseline and MIPS cross-build.
 - [ ] Verify executable architecture, ABI and dynamic dependencies.
 - [ ] Add reproducible build instructions and GitHub Actions.
@@ -97,3 +98,21 @@ Cave Story was created by Daisuke Amaya (Pixel). Engine and original game assets
 ## Immediate next step
 
 M1: establish the pinned engine baseline, cross-compile for Q2, and verify a native executable on physical hardware before investing in platform integration. The largest expected usability risk is simultaneous actions with built-in controls; Bluetooth support is a priority. No implementation, compatibility or performance claims are made until tested.
+
+## M1 build instructions
+
+Engine revision: see `upstream.lock`. The upstream Linux makefile uses SDL 1.2 and SDL_ttf; SDL_mixer is optional and omitted to retain realtime Organya synthesis. On Ubuntu install build-essential, libsdl1.2-dev and libsdl-ttf2.0-dev, then run:
+
+```sh
+bash tools/build-host.sh
+```
+
+Experimental Q2 link probe (not yet playable):
+
+```sh
+Q2_SYSROOT="$HOME/.cache/q2/sysroot" \
+Q2_CC=mipsel-linux-gnu-gcc Q2_CXX=mipsel-linux-gnu-g++ \
+Q2_SDL_PREFIX=/path/to/target-sdl bash tools/build-q2.sh
+```
+
+Use a compiler and target SDL libraries compatible with the firmware's glibc 2.28 and NaN2008 ABI. The Q2 PICO-8 port documents incompatible modern C++ runtimes and global constructor startup issues; do not assume the stock distro cross compiler is sufficient. The ELF check rejects incorrect architecture, loader, NaN mode and newer glibc symbol requirements; it does not certify dependency ABI or startup. No game assets are downloaded or packaged. Next: run the desktop build, produce compatible SDL dependencies or implement a minimal SDL adapter, then run the Q2 link probe and device startup test.
