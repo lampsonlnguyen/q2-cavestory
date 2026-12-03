@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: M1 cross-build pending; M2 framebuffer, M3 controls and M4 audio prototypes implemented, CI and hardware validation pending.**
+**Status: M1 cross-build pending; M2 framebuffer, M3 controls and M4 audio prototypes implemented; M5 persistent-directory launcher implemented; CI and hardware validation pending.**
 
 ## Goals
 
@@ -51,7 +51,7 @@ Use the established Q2 MIPS toolchain and matching stock firmware sysroot. Verif
 ### M5 — Gameplay and persistence (0.4.0)
 - [ ] Verify original maps, weapons, bosses, cutscenes, dialogue and endings.
 - [ ] Preserve upstream gameplay timing and behavior.
-- [ ] Store saves and settings in writable SD-card application data.
+- [x] Add persistent working-directory launcher for native saves and settings (SD path supplied by caller).
 - [ ] Test save/load, restart, missing/corrupt data and interrupted writes.
 
 ### M6 — Q2 Pod integration (0.5.0)
@@ -132,3 +132,7 @@ Run the standalone input regression test: `cc -std=c11 -Wall -Wextra -Werror src
 ## M4 audio prototype
 
 Keep the original NXEngine Organya/PXT mixer and SDL callback timing (16-bit stereo, 22,050 Hz). The Q2 adapter selects the SDL ALSA driver, accepts the launcher jack/BlueALSA routes via AUDIODEV, applies software volume unless hardware volume is indicated, and reads mono and channel-swap flags at startup. It retries the device open and attempts the SDL dummy driver on failure so the mixer clock can continue without sound. Requires target SDL built with ALSA and dummy drivers; exact sample format/rate required. USB routing, DAC mute/unmute, actual driver routing behavior, startup failure before SDL_OpenAudio, and hardware audio testing remain unresolved. No direct ALSA backend or verified sound output is claimed. The unit test covers PCM transformations, not the original game's soundtrack playback. No release is published.
+
+## M5 gameplay and persistence foundation
+
+Use `bash tools/run-game.sh /path/to/nx /path/to/writable/game-directory`. The pinned engine uses relative paths for data, profile.dat, numbered profiles, settings.dat, replay files and debug.txt. The launcher sets the working directory explicitly, checks basic asset presence and creates the replay directory. Copy the original English Aeon Genesis 1.0.0.6 Doukutsu.exe and data directory into that directory; NXEngine extracts its required resources itself. Include the upstream engine runtime resources (fonts and metadata) as required by the pinned build. No original game files are bundled. The preflight checks are not full asset integrity validation. Native save serialization remains unchanged; interrupted-write protection, corrupt profile validation, full gameplay and target testing are still pending. The launcher regression test uses a stub executable and does not establish real gameplay compatibility.
