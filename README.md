@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: M1 cross-build pending; M2 framebuffer prototype implemented, CI and hardware validation pending.**
+**Status: M1 cross-build pending; M2 framebuffer and M3 controls prototypes implemented, CI and hardware validation pending.**
 
 ## Goals
 
@@ -122,3 +122,9 @@ Use a compiler and target SDL libraries compatible with the firmware's glibc 2.2
 The Q2 landscape canvas is 375 × 320 with rotated 320 × 375 physical framebuffer storage, following q2-pico8. The 320 × 240 game is centered at (27, 40), unscaled, with black borders. `src/q2_video.c` validates geometry, color fields, pitch and visible page bounds before mapping `/dev/fb0`. `src/q2_sdl_video.cpp` wraps NXEngine SDL_Flip and converts the SDL surface to RGB888 for presentation. Use a target SDL build with a working software video driver (try `SDL_VIDEODRIVER=dummy` for the prototype). SDL and SDL_ttf are still required. The prototype writes the visible page directly; page flipping, input, audio and device lifecycle are not yet integrated. CI exercises rotation, borders, stride and buffer bounds; no device compatibility or performance is claimed yet.
 
 Run the standalone mapping test: `cc -std=gnu11 -Wall -Wextra -Werror src/q2_video.c tests/video_test.c -o /tmp/video-test && /tmp/video-test`.
+
+## M3 controls prototype
+
+Native Q2 key messages and optional Devices controller snapshots are translated into the original NXEngine SDL keyboard actions. Previous/Next move left/right, Return/Play aim up/down, Centre jumps, and wheel travel switches weapons. Bottom touch zones (left/middle/right) select inventory/map/fire; top-right pauses. These zones are not yet drawn on screen. Bluetooth maps D-pad/left stick to movement, A to jump, B/X to fire, Y to inventory, shoulder buttons to weapons, View to map and Menu to pause. Hold Return 700 ms to exit. Controller and native input combine, and neutral reports release controller keys. The bridge uses `/tmp/q2-cavestory.input.sock` and `/tmp/q2-devices.pad`; launcher manifest/protocol validation and stale socket recovery are pending. The controller service must send a neutral report on disconnect; abrupt service termination is not handled yet. Default engine keyboard mappings are assumed. No physical input test has been performed.
+
+Run the standalone input regression test: `cc -std=c11 -Wall -Wextra -Werror src/q2_controls.c tests/controls_test.c -o /tmp/controls-test && /tmp/controls-test`.
