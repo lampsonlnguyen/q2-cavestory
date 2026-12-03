@@ -10,24 +10,31 @@ sysroot=$(realpath "$Q2_SYSROOT")
 sdl=$(realpath "$Q2_SDL_PREFIX")
 test -f "$sysroot/lib/ld-linux-mipsn8.so.1"
 test -f "$sdl/include/SDL/SDL.h"
-test -f "$sdl/include/SDL/SDL_ttf.h"
+
 flags="--sysroot=$sysroot -march=mips32r2 -mabi=32 -mfp64 -mnan=2008 -mabs=2008 -O2 -D_320X240"
+gcc_include=$("$Q2_CC" -print-file-name=include)
+headers="-nostdinc -isystem $gcc_include -isystem $sysroot/usr/include -isystem $sysroot/usr/include/mipsel-linux-gnu"
+: "${Q2_GCC8_ROOT:?Set Q2_GCC8_ROOT to extracted Buster libstdc++-8-dev}"
+old="$Q2_GCC8_ROOT/usr/lib/gcc/mipsel-linux-gnu/8"
+test -f "$old/libstdc++.a"
+cxxheaders="-nostdinc++ -isystem $Q2_GCC8_ROOT/usr/include/c++/8 -isystem $Q2_GCC8_ROOT/usr/include/mipsel-linux-gnu/c++/8"
 mkdir -p build/q2
-"$Q2_CC" $flags -c src/q2_video.c -o "$PWD/build/q2/video.o"
-"$Q2_CXX" $flags -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_video.cpp -o "$PWD/build/q2/sdl-video.o"
-"$Q2_CC" $flags -c src/q2_controls.c -o "$PWD/build/q2/controls.o"
-"$Q2_CXX" $flags -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_controls.cpp -o "$PWD/build/q2/sdl-controls.o"
-"$Q2_CC" $flags -c src/q2_audio.c -o "$PWD/build/q2/audio.o"
-"$Q2_CXX" $flags -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_audio.cpp -o "$PWD/build/q2/sdl-audio.o"
+"$Q2_CC" $flags $headers -c src/q2_video.c -o "$PWD/build/q2/video.o"
+"$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_video.cpp -o "$PWD/build/q2/sdl-video.o"
+"$Q2_CC" $flags $headers -c src/q2_controls.c -o "$PWD/build/q2/controls.o"
+"$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_controls.cpp -o "$PWD/build/q2/sdl-controls.o"
+"$Q2_CC" $flags $headers -c src/q2_audio.c -o "$PWD/build/q2/audio.o"
+"$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_audio.cpp -o "$PWD/build/q2/sdl-audio.o"
 bash tools/prepare-target.sh
 make -C build/nxengine-target -f Makefile.linux clean
 make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   CC="$Q2_CC" CXX="$Q2_CXX" LINK="$Q2_CXX" STRIP=true \
-  "CFLAGS=$flags" "CXXFLAGS=$flags -std=gnu++98" \
+  "CFLAGS=$flags $headers" "CXXFLAGS=$flags $headers $cxxheaders -std=gnu++98" \
   "INCPATH=-I$sdl/include/SDL -I$sdl/include -I." \
-  "LFLAGS=$flags -L$sdl/lib -Wl,-rpath-link,$sdl/lib" \
+  "LFLAGS=$flags -L$old -static-libstdc++ -L$sysroot/lib -L$sdl/lib -Wl,-rpath-link,$sdl/lib -Wl,--dynamic-linker,/lib/ld-linux-mipsn8.so.1 -Wl,--no-warn-mismatch" \
   "OBJCOMP=$PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
-  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=main -lSDL -lSDL_ttf"
+  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
 mkdir -p build/q2
 cp build/nxengine-target/nx build/q2/nx
+patchelf --remove-needed ld-linux-mipsn8.so.1 build/q2/nx
 bash tools/check-elf.sh build/q2/nx

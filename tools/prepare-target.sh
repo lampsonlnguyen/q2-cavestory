@@ -9,5 +9,6 @@ trap 'rm -rf "$tmp"' EXIT
 git -C build/nxengine archive HEAD | tar -x -C "$tmp"
 sed -i 's/^#define CONFIG_DATA_EXTRACTOR$/\/\/ pre-extracted assets/' "$tmp/config.h"
 ! grep -q '^#define CONFIG_DATA_EXTRACTOR' "$tmp/config.h"
+sed -i 's|^#define CONFIG_ENABLE_TTF$|// bitmap fonts only on Q2|' "$tmp/config.h"
 rm -rf build/nxengine-target
 mv "$tmp" build/nxengine-target
