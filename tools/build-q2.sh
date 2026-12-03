@@ -19,6 +19,7 @@ old="$Q2_GCC8_ROOT/usr/lib/gcc/mipsel-linux-gnu/8"
 test -f "$old/libstdc++.a"
 cxxheaders="-nostdinc++ -isystem $Q2_GCC8_ROOT/usr/include/c++/8 -isystem $Q2_GCC8_ROOT/usr/include/mipsel-linux-gnu/c++/8"
 mkdir -p build/q2
+"$Q2_CC" $flags $headers -c src/q2_runtime.c -o "$PWD/build/q2/runtime.o"
 "$Q2_CC" $flags $headers -c src/q2_video.c -o "$PWD/build/q2/video.o"
 "$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_video.cpp -o "$PWD/build/q2/sdl-video.o"
 "$Q2_CC" $flags $headers -c src/q2_controls.c -o "$PWD/build/q2/controls.o"
@@ -32,7 +33,7 @@ make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   "CFLAGS=$flags $headers" "CXXFLAGS=$flags $headers $cxxheaders -std=gnu++98" \
   "INCPATH=-I$sdl/include/SDL -I$sdl/include -I." \
   "LFLAGS=$flags -L$old -static-libstdc++ -L$sysroot/lib -L$sdl/lib -Wl,-rpath-link,$sdl/lib -Wl,--dynamic-linker,/lib/ld-linux-mipsn8.so.1 -Wl,--no-warn-mismatch" \
-  "OBJCOMP=$PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
+  "OBJCOMP=$PWD/build/q2/runtime.o $PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
   "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
 mkdir -p build/q2
 cp build/nxengine-target/nx build/q2/nx

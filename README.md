@@ -164,3 +164,7 @@ Full extraction and host tests passed in [run 47213226249](https://github.com/la
 ## Automated MIPS build experiment
 
 The device job now follows q2-pico8's verified V1.36 firmware/sysroot procedure and Buster GCC8 C++ headers/static runtime, and builds a pinned SDL 1.2.15 revision with software video and ALSA/dummy audio. Target configuration uses bitmap fonts to eliminate SDL_ttf and FreeType dependencies. This is an experimental cross-build, not a verified device runtime; CI must pass and QEMU/device startup must be checked before packaging. No game assets or releases are uploaded by the device job. Unlike q2-pico8, the ELF checker does not force the NaN2008 flag on a mixed-ABI binary; a mismatch fails the build pending investigation.
+
+## MIPS link and startup validation
+
+[Run 47217138249](https://github.com/lampsonlnguyen/q2-cavestory/actions/runs/47217138249) successfully built the firmware sysroot, SDL and all engine objects, but failed at final link on unresolved atexit. A target-only runtime shim now registers cleanup with glibc's __cxa_atexit. The device job also attempts a 100-frame QEMU smoke test with the extracted assets and dummy audio/video; the framebuffer adapter bypasses physical hardware only with Q2_CAVESTORY_SMOKE=1. This proves neither physical display nor audio output. The new link and startup results are pending; loader ABI and C++ initialization may still need changes. No release is published.

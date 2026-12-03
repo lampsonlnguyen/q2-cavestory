@@ -53,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install cross-build dependencies
-        run: sudo apt-get update && sudo apt-get install -y gcc-11-mipsel-linux-gnu g++-11-mipsel-linux-gnu squashfs-tools unzip curl xz-utils patchelf autoconf automake libtool qemu-user
+        run: sudo apt-get update && sudo apt-get install -y gcc-11-mipsel-linux-gnu g++-11-mipsel-linux-gnu squashfs-tools unzip curl xz-utils patchelf autoconf automake libtool qemu-user libsdl1.2-dev
       - name: Prepare verified stock firmware sysroot
         run: |
           curl -fL --retry 3 'https://raw.githubusercontent.com/lampsonlnguyen/q2-diamond-crush/f7ce262e1680af897fc19edb28a6d20ebcacdedd/fw/Q2%20Firmware%20V1.36.zip' -o /tmp/fw.zip
@@ -69,6 +69,14 @@ jobs:
         run: bash tools/build-sdl.sh
       - name: Cross-compile native engine
         run: bash tools/build-q2.sh
+      - name: Extract assets for MIPS startup smoke test
+        run: bash tools/extract-assets.sh build/game-assets
+      - name: Run native MIPS engine in QEMU
+        run: |
+          cp build/q2/nx build/game-assets/q2-cavestory
+          Q2_CAVESTORY_SMOKE=1 SDL_AUDIODRIVER=dummy timeout 45s qemu-mipsel -L "$Q2_SYSROOT" "$PWD/build/game-assets/q2-cavestory" > build/smoke.log 2>&1 || { cat build/smoke.log; exit 1; }
+          cat build/smoke.log
+          grep -F 'Q2_SMOKE: 100 frames presented' build/smoke.log
       - name: Upload diagnostic executable only
         uses: actions/upload-artifact@v4
         with:
