@@ -168,3 +168,7 @@ The device job now follows q2-pico8's verified V1.36 firmware/sysroot procedure 
 ## MIPS link and startup validation
 
 [Run 47217138249](https://github.com/lampsonlnguyen/q2-cavestory/actions/runs/47217138249) successfully built the firmware sysroot, SDL and all engine objects, but failed at final link on unresolved atexit. A target-only runtime shim now registers cleanup with glibc's __cxa_atexit. The device job also attempts a 100-frame QEMU smoke test with the extracted assets and dummy audio/video; the framebuffer adapter bypasses physical hardware only with Q2_CAVESTORY_SMOKE=1. This proves neither physical display nor audio output. The new link and startup results are pending; loader ABI and C++ initialization may still need changes. No release is published.
+
+## MIPS ELF compatibility follow-up
+
+[Run 47218615236](https://github.com/lampsonlnguyen/q2-cavestory/actions/runs/47218615236) linked the complete engine successfully after the atexit fix. The ABI gate rejected ELF flags 0x70001007 (missing NaN2008). Following q2-pico8, the build now restores the NaN2008 header bit and runs guarded executable C++ constructors before engine startup. This flag correction does not convert legacy library floating-point behavior; mixed-ABI correctness is still a risk. The existing ELF gate and real-engine QEMU smoke test remain mandatory. No physical compatibility or release is claimed.

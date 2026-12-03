@@ -38,4 +38,5 @@ make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
 mkdir -p build/q2
 cp build/nxengine-target/nx build/q2/nx
 patchelf --remove-needed ld-linux-mipsn8.so.1 build/q2/nx
+python3 tools/mark-mips-nan2008.py build/q2/nx
 bash tools/check-elf.sh build/q2/nx

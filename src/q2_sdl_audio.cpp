@@ -38,8 +38,24 @@ extern "C" int __wrap_SDL_OpenAudio(SDL_AudioSpec *desired,SDL_AudioSpec *obtain
  }
  return 0;
 }
+/* The stock Q2 loader may skip executable constructors. A sentinel
+ * prevents double initialization on loaders which run them normally. */
+static bool constructors_ran;
+struct InitSentinel { InitSentinel(){constructors_ran=true;} };
+static InitSentinel init_sentinel;
+extern "C" {
+extern void (*__init_array_start[])(void);
+extern void (*__init_array_end[])(void);
+}
+static void init_once(){
+ if(constructors_ran)return;
+ for(void (**p)(void)=__init_array_start;p!=__init_array_end;++p)
+  if(*p)(*p)();
+ constructors_ran=true;
+}
 extern "C" int __real_main(int,char **);
 extern "C" int __wrap_main(int argc,char **argv){
+ init_once();
  char *app=strdup(argv[0]);
  if(!app)return 1;
  char *slash=strrchr(app,'/');
