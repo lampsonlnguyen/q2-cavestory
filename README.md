@@ -136,3 +136,15 @@ Keep the original NXEngine Organya/PXT mixer and SDL callback timing (16-bit ste
 ## M5 gameplay and persistence foundation
 
 Use `bash tools/run-game.sh /path/to/nx /path/to/writable/game-directory`. The pinned engine uses relative paths for data, profile.dat, numbered profiles, settings.dat, replay files and debug.txt. The launcher sets the working directory explicitly, checks basic asset presence and creates the replay directory. Copy the original English Aeon Genesis 1.0.0.6 Doukutsu.exe and data directory into that directory; NXEngine extracts its required resources itself. Include the upstream engine runtime resources (fonts and metadata) as required by the pinned build. No original game files are bundled. The preflight checks are not full asset integrity validation. Native save serialization remains unchanged; interrupted-write protection, corrupt profile validation, full gameplay and target testing are still pending. The launcher regression test uses a stub executable and does not establish real gameplay compatibility.
+
+## Standalone installation asset preparation
+
+Goal: a single card-app ZIP with the original freeware assets ready to play, with no separate ROM installation. The original English 1.0.0.6 archive is pinned to the SHA-256 and length recorded by [FreeBSD ports](https://github.com/freebsd/freebsd-ports/blob/main/games/nxengine/distinfo). FreeBSD's packaging recipe records freeware package mirroring permissions, but review the actual bundled Readme.txt and translation notices before publishing our modified package.
+
+```sh
+python3 tools/prepare-assets.py build/game-assets
+# Or use an already downloaded original archive:
+python3 tools/prepare-assets.py build/game-assets --archive /path/to/cavestoryen.zip
+```
+
+This stages the complete original archive, including notices, maps and Doukutsu.exe, without executing Windows code. It refuses checksum mismatches and existing output directories. The embedded Organya, PXT, stage and ending-picture resources still need extraction using the pinned NXEngine extractor; this is not yet a pre-extracted or playable release. Next: implement host-side noninteractive extraction, validate every generated resource, preserve notices, and include the prepared assets in the card ZIP while leaving existing saves untouched. Do not publish until the redistribution terms, target build and hardware startup are verified.
