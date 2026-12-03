@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "q2_controls.h"
+#include <stdio.h>
+#include <string.h>
+static void change(q2_controls *c,unsigned *slot,unsigned value){
+ unsigned old=c->physical|c->touch|c->pad|c->wheel;
+ *slot=value; c->edges|=value&~old;
+}
+int q2_control_event(q2_controls *c,const char *line,unsigned now){
+ char action,extra; int k,x,y;
+ if(sscanf(line,"k %c %d %c",&action,&k,&extra)==2){
+  if(action!='d'&&action!='u')return 0;
+  unsigned bit=0;
+  switch(k){case 170:bit=C_UP;break;case 171:bit=C_DOWN;break;
+   case 222:case 172:bit=C_LEFT;break;case 223:case 173:bit=C_RIGHT;break;
+   case 218:bit=C_JUMP;break;default:return 0;}
+  if(k==170){if(action=='d'&&!c->return_down){c->return_down=1;c->return_at=now;}
+   if(action=='u'){if(c->return_down&&now-c->return_at>=700)c->quit=1;c->return_down=0;}}
+  change(c,&c->physical,action=='d'?c->physical|bit:c->physical&~bit);return 1;
+ }
+ if(sscanf(line,"w %d %c",&k,&extra)==1){
+  if(k){change(c,&c->wheel,k>0?C_PREV:C_NEXT);c->wheel_at=now;}return 1;
+ }
+ if(!strncmp(line,"t u",3)){change(c,&c->touch,0);return 1;}
+ if(sscanf(line,"t %c %d %d %c",&action,&x,&y,&extra)==3&&(action=='d'||action=='m')){
+  unsigned b=0;
+  if(x>=0&&x<375&&y>=0&&y<320){
+   if(y>=280)b=x<125?C_INV:x<250?C_MAP:C_FIRE;
+   else if(y<40&&x>=300)b=C_PAUSE;
+  }
+  change(c,&c->touch,b);return 1;
+ }
+ return 0;
+}
+int q2_pad_event(q2_controls *c,const char *line){
+ unsigned b;int lx,ly,rx,ry,lt,rt,n=0;
+ if(sscanf(line,"p %x %d %d %d %d %d %d%n",&b,&lx,&ly,&rx,&ry,&lt,&rt,&n)!=7||
+ strcmp(line+n,"\n")||b>0x7fff||lx< -32768||lx>32767||ly< -32768||ly>32767||
+ rx< -32768||rx>32767||ry< -32768||ry>32767||lt<0||lt>1023||rt<0||rt>1023)return 0;
+ unsigned v=0;
+ if((b&0x2000)||lx<=-12000)v|=C_LEFT;
+ if((b&0x4000)||lx>=12000)v|=C_RIGHT;
+ if((b&0x800)||ly<=-12000)v|=C_UP;
+ if((b&0x1000)||ly>=12000)v|=C_DOWN;
+ if(b&1)v|=C_JUMP;
+ if(b&6)v|=C_FIRE;
+ if(b&8)v|=C_INV;
+ if(b&0x10)v|=C_PREV;
+ if(b&0x20)v|=C_NEXT;
+ if(b&0x40)v|=C_MAP;
+ if(b&0x80)v|=C_PAUSE;
+ change(c,&c->pad,v);return 1;
+}
+unsigned q2_control_sample(q2_controls *c,unsigned now){
+ if(c->return_down&&now-c->return_at>=700)c->quit=1;
+ if(c->wheel&&now-c->wheel_at>=120)c->wheel=0;
+ unsigned b=c->physical|c->touch|c->pad|c->wheel|c->edges;
+ c->edges=0;return b;
+}
