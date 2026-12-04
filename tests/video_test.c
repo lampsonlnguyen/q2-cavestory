@@ -28,17 +28,17 @@ int main(void){
     assert(q2_rotate_frame(dst,Q2_H-1,Q2_W*S,src,pitch)==-1);
     assert(q2_rotate_frame(dst,S,Q2_W*S,src,GAME_W-1)==-1);
     q2_draw_controls(dst,S,Q2_W*S);
-    uint32_t idle=dst[at(51,241)];
+    uint32_t idle=dst[at(51,257)];
     assert(idle!=0xff000000);
-    assert(dst[at(12,202)]==0xff000000); /* cross, not a filled square */
-    assert(dst[at(304,260)]!=0xff000000);
-    assert(dst[at(346,222)]!=0xff000000);
-    assert(dst[at(96,23)]!=0xff000000);
+    assert(dst[at(18,224)]==0xff000000); /* cross, not a filled square */
+    assert(dst[at(300,276)]!=0xff000000);
+    assert(dst[at(342,238)]!=0xff000000);
+    assert(dst[at(104,20)]!=0xff000000);
     assert(q2_rotate_frame(dst,S,Q2_W*S,src,pitch)==0);
     q2_video_held(C_LEFT);
     q2_draw_controls(dst,S,Q2_W*S);
-    assert((dst[at(20,235)]&255)>100); /* active blue arm */
-    assert(dst[at(51,241)]==idle);
+    assert(((dst[at(25,250)]>>16)&255)>130); /* active amber arm */
+    assert(dst[at(51,257)]==idle);
     assert(dst[Q2_W*S]==0xdeadbeef);
     puts("Q2 video rotation, borders, stride and bounds OK");
 }

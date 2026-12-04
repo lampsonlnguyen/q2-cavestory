@@ -2,14 +2,14 @@
 #ifndef Q2_TOUCH_LAYOUT_H
 #define Q2_TOUCH_LAYOUT_H
 #include "q2_controls.h"
-enum { PAD_X=12,PAD_Y=202,PAD_W=78,ROUND_W=34 };
+enum { PAD_X=18,PAD_Y=224,PAD_W=66 };
 typedef struct { int x,y,w,h; unsigned key; int round; unsigned char glyph[7]; } q2_touch_button;
 static const q2_touch_button q2_touch_buttons[]={
- {287,243,34,34,C_JUMP,1,{0,28,34,34,34,28,0}},
- {329,205,34,34,C_FIRE,1,{0,34,20,8,20,34,0}},
- {76,12,40,22,C_INV,0,{0,28,8,8,8,28,0}},
- {167,12,40,22,C_MAP,0,{0,34,54,42,34,34,0}},
- {259,12,40,22,C_PAUSE,0,{0,62,0,62,0,62,0}}
+ {282,258,36,36,C_JUMP,1,{8,28,62,8,8,0,0}},
+ {324,220,36,36,C_FIRE,1,{0,60,62,60,16,16,0}},
+ {88,10,32,20,C_INV,0,{0,28,34,62,34,62,0}},
+ {172,10,32,20,C_MAP,0,{0,54,42,42,42,54,0}},
+ {256,10,32,20,C_PAUSE,0,{0,54,54,54,54,54,0}}
 };
 #define Q2_TOUCH_COUNT (sizeof q2_touch_buttons/sizeof q2_touch_buttons[0])
 static inline unsigned q2_touch_hit(int x,int y){

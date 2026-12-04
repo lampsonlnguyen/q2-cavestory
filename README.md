@@ -200,3 +200,7 @@ Run 47250908890 passed the target startup job but failed the host input regressi
 ## Touch controller appearance
 
 The overlay now follows q2-pico8's cross-shaped, translucent slate D-pad, white arrows, round O (jump) and X (shoot) buttons, blue pressed feedback, and compact inventory/map/menu pills. Shared geometry keeps artwork and hit areas aligned. The physical clickwheel/button mapping is unchanged, and Bluetooth still hides the overlay. The game retains its native 320x240 picture centered in the 375x320 landscape view. Touch layout and blended drawing have regression tests. Reference: lampsonlnguyen/q2-pico8 src/q2_input.c and src/q2_platform.c.
+
+### Cave Story overlay refinement
+
+The PICO8-inspired overlay is replaced by a smaller 66 px pixel cross, stepped action buttons with jump/fire pictograms, and compact inventory/map/pause icons. Muted charcoal and warm ivory keep the game visible; held actions use amber. Physical and Bluetooth mappings are unchanged. Geometry and hit-target tests were updated; physical display review is pending.

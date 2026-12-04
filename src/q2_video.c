@@ -38,9 +38,9 @@ int q2_rotate_frame(uint32_t *dst, size_t s, size_t n,
         }
     return 0;
 }
-/* PICO8/Pocket Boy-style translucent controls, drawn in rotated storage.
+/* Cave Story-inspired pixel controls, drawn in rotated storage.
  * The shared layout header also defines the touch hit targets. */
-enum { INK=0xffffff,PAD=0x5a6480,PAD_ON=0x29adff,EDGE=0xc2c3c7 };
+enum { INK=0xf4e8c7,PAD=0x30343c,PAD_ON=0xd99035,EDGE=0xaaa38e };
 static void blend(uint32_t *d,size_t s,int x,int y,uint32_t rgb,unsigned alpha){
  if(x<0||x>=Q2_W||y<0||y>=Q2_H)return;
  uint32_t *p=d+(size_t)x*s+Q2_H-1-y,under=*p;
@@ -50,7 +50,7 @@ static void blend(uint32_t *d,size_t s,int x,int y,uint32_t rgb,unsigned alpha){
 }
 static void glyph(uint32_t *d,size_t s,int cx,int cy,const unsigned char g[7]){
  for(int y=0;y<7;y++)for(int x=0;x<7;x++)if(g[y]&(1u<<(6-x)))
-  for(int p=0;p<4;p++)blend(d,s,cx-7+x*2+(p&1),cy-7+y*2+(p>>1),INK,235);
+  for(int p=0;p<4;p++)blend(d,s,cx-7+x*2+(p&1),cy-7+y*2+(p>>1),INK,220);
 }
 void q2_draw_controls(uint32_t *d,size_t s,size_t n){
  if(!d||s<Q2_H||s>n/Q2_W)return;
@@ -65,7 +65,7 @@ void q2_draw_controls(uint32_t *d,size_t s,size_t n){
    int rim=0,last=cell-1;
    if(arm[a][0]==1&&arm[a][1]!=1)rim=x==0||x==last||y==(arm[a][1]?last:0);
    else if(arm[a][1]==1&&arm[a][0]!=1)rim=y==0||y==last||x==(arm[a][0]?last:0);
-   blend(d,s,ax+x,ay+y,rim?EDGE:on?PAD_ON:PAD,on&&!rim?220:154);
+   blend(d,s,ax+x,ay+y,rim?EDGE:on?PAD_ON:PAD,on&&!rim?205:rim?125:100);
   }
   if(a)glyph(d,s,ax+cell/2,ay+cell/2,arrows[a-1]);
  }
@@ -73,8 +73,10 @@ void q2_draw_controls(uint32_t *d,size_t s,size_t n){
   const q2_touch_button *c=&q2_touch_buttons[i];unsigned on=overlay_held&c->key;
   for(int y=0;y<c->h;y++)for(int x=0;x<c->w;x++){
    int dx=2*x+1-c->w,dy=2*y+1-c->h,rim=0;
-   if(c->round){int r2=dx*dx+dy*dy,rr=c->w*c->w;if(r2>rr)continue;rim=r2>rr-8*c->w;}
-   else {int ext=c->w-c->h,ex=dx<-ext?dx+ext:dx>ext?dx-ext:0;if(ex*ex+dy*dy>c->h*c->h)continue;}
+   /* Stepped pixel corners, with no glossy outlines. */
+   int ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
+   if(ax+ay>c->w+c->h-(c->round?14:8))continue;
+   rim=ax>=c->w-3||ay>=c->h-3||ax+ay>c->w+c->h-(c->round?18:12);
    blend(d,s,c->x+x,c->y+y,rim?EDGE:on?PAD_ON:PAD,on&&!rim?220:154);
   }
   glyph(d,s,c->x+c->w/2,c->y+c->h/2,c->glyph);

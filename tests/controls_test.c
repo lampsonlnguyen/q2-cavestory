@@ -3,7 +3,7 @@
 #include <assert.h>
 int main(void){
  q2_controls c={0};
- assert(q2_control_event(&c,"t d 18 241",10));
+ assert(q2_control_event(&c,"t d 24 257",10));
  assert(q2_control_event(&c,"k d 218",11));
  assert(q2_control_event(&c,"k d 171",12));
  assert(q2_control_sample(&c,13)==(C_LEFT|C_JUMP|C_FIRE));
@@ -36,29 +36,29 @@ int main(void){
  q2_control_menu(&menu,0);
  assert(!(q2_control_sample(&menu,111)&(C_UP|C_DOWN|C_JUMP)));
  q2_controls touch={0};
- assert(q2_control_event(&touch,"t d 18 241",1));
+ assert(q2_control_event(&touch,"t d 24 257",1));
  q2_touch_cancel(&touch);
  assert(q2_control_sample(&touch,2)==0);
  assert(q2_pad_event(&touch,"p 1 0 0 0 0 0 0\n"));
  assert(touch.pad_mode);
  assert(q2_pad_event(&touch,"p 0 0 0 0 0 0 0\n"));
  assert(touch.pad_mode);
- assert(q2_control_event(&touch,"t d 18 241",3));
+ assert(q2_control_event(&touch,"t d 24 257",3));
  assert(!touch.pad_mode);
  q2_controls buttons={0};
- assert(q2_control_event(&buttons,"t d 304 260",1));
+ assert(q2_control_event(&buttons,"t d 300 276",1));
  assert(q2_control_sample(&buttons,2)==C_JUMP);
  assert(q2_control_event(&buttons,"t u",3));
  assert(q2_control_sample(&buttons,4)==0);
- assert(q2_control_event(&buttons,"t d 346 222",5));
+ assert(q2_control_event(&buttons,"t d 342 238",5));
  assert(q2_control_sample(&buttons,6)==C_FIRE);
- assert(q2_control_event(&buttons,"t m 279 23",7));
+ assert(q2_control_event(&buttons,"t m 272 20",7));
  assert(q2_control_sample(&buttons,8)==0);
- assert(q2_control_event(&buttons,"t d 279 23",9));
+ assert(q2_control_event(&buttons,"t d 272 20",9));
  assert(q2_control_sample(&buttons,10)==C_PAUSE);
  assert(q2_control_event(&buttons,"t u",11));
  assert(q2_control_sample(&buttons,12)==0);
- assert(q2_control_event(&buttons,"t d 18 208",13));
+ assert(q2_control_event(&buttons,"t d 24 230",13));
  assert(q2_control_sample(&buttons,14)==(C_LEFT|C_UP));
  return 0;
 }
