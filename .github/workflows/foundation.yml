@@ -74,9 +74,9 @@ jobs:
       - name: Run native MIPS engine in QEMU
         run: |
           cp build/q2/nx build/game-assets/q2-cavestory
-          Q2_CAVESTORY_SMOKE=1 SDL_AUDIODRIVER=dummy timeout 45s qemu-mipsel -L "$Q2_SYSROOT" "$PWD/build/game-assets/q2-cavestory" > build/smoke.log 2>&1 || { cat build/smoke.log; exit 1; }
+          Q2_CAVESTORY_SMOKE=1 SDL_AUDIODRIVER=dummy timeout -k 5s 90s qemu-mipsel -L "$Q2_SYSROOT" "$PWD/build/game-assets/q2-cavestory" > build/smoke.log 2>&1 || { cat build/smoke.log; cat build/game-assets/launch.log build/game-assets/debug.txt || true; exit 1; }
           cat build/smoke.log
-          grep -F 'Q2_SMOKE: 100 frames presented' build/smoke.log
+          grep -F 'Q2_SMOKE: visible title screen' build/smoke.log
       - name: Upload diagnostic executable only
         uses: actions/upload-artifact@v4
         with:

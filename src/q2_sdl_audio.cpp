@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include "q2_video.h"
 static unsigned volume=100;
 static int mono,swap;
 static void (*mix)(void *,Uint8 *,int);
@@ -61,6 +63,17 @@ extern "C" int __wrap_main(int argc,char **argv){
  char *slash=strrchr(app,'/');
  if(slash){*slash=0;if(chdir(*app?app:"/")!=0){free(app);return 1;}}
  free(app);
+ rename("launch.log","launch-previous.log");
+ if(!freopen("launch.log","w",stderr))return 1;
+ setvbuf(stderr,NULL,_IONBF,0);
+ fprintf(stderr,"q2: entering engine startup\n");
+ if(access("data/npc.tbl",R_OK)||access("stage.dat",R_OK)||access("wavetable.dat",R_OK)){fprintf(stderr,"q2: missing bundled assets\n");return 1;}
+ mkdir("replay",0755);
+ const char *smoke=getenv("Q2_CAVESTORY_SMOKE");
+ if(!(smoke&&!strcmp(smoke,"1"))){
+  if(q2_video_open())return 1;
+  atexit(q2_video_close);
+ }
  if(!getenv("SDL_VIDEODRIVER"))setenv("SDL_VIDEODRIVER","dummy",1);
  if(!getenv("SDL_AUDIODRIVER"))setenv("SDL_AUDIODRIVER","alsa",1);
  if(argc>1&&(!strcmp(argv[1],"plughw:0,0")||!strcmp(argv[1],"plug:bluealsa")))
@@ -69,5 +82,7 @@ extern "C" int __wrap_main(int argc,char **argv){
  mono=access("/tmp/q2mono",F_OK)==0;
  swap=access("/tmp/q2swap",F_OK)==0;
  /* Q2 launcher arguments are not NXEngine command-line options. */
- return __real_main(1,argv);
+ int rc=__real_main(1,argv);
+ fprintf(stderr,"q2: engine exited %d\n",rc);
+ return rc;
 }

@@ -6,12 +6,19 @@
 #include <sys/mman.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <errno.h>
+#include <string.h>
+#include <time.h>
 
 static int fd=-1;
 static int overlay=1;
 void q2_video_overlay(int visible){overlay=!!visible;}
 static uint32_t *fb;
 static size_t bytes, stride, offset;
+static struct fb_var_screeninfo mode;
+static unsigned original_page,back_page;
+static int double_page;
+static struct timespec last_pan;
 
 int q2_rotate_frame(uint32_t *dst, size_t s, size_t n,
                     const uint32_t *src, size_t pitch)
@@ -61,9 +68,10 @@ void q2_draw_controls(uint32_t *d,size_t s,size_t n){
 }
 void q2_video_close(void)
 {
+    if(fb&&double_page&&mode.yoffset!=original_page){mode.yoffset=original_page;ioctl(fd,FBIOPAN_DISPLAY,&mode);}
     if (fb) munmap(fb,bytes);
     if (fd>=0) close(fd);
-    fb=NULL; fd=-1; bytes=stride=offset=0;
+    fb=NULL; fd=-1; bytes=stride=offset=0;double_page=0;
 }
 int q2_video_open(void)
 {
@@ -85,17 +93,42 @@ int q2_video_open(void)
     offset=(size_t)v.yoffset*stride;
     void *p=mmap(NULL,bytes,PROT_READ|PROT_WRITE,MAP_SHARED,fd,0);
     if (p==MAP_FAILED) goto fail;
-    fb=p;
+    fb=p;mode=v;original_page=v.yoffset;
+    double_page=(v.yres_virtual>=2*Q2_W && (v.yoffset==0||v.yoffset==Q2_W) && (uint64_t)2*Q2_W*f.line_length<=f.smem_len);
+    back_page=v.yoffset?0:Q2_W;
+    clock_gettime(CLOCK_MONOTONIC,&last_pan);
+    fprintf(stderr,"q2 video: %ux%u virtual %ux%u stride=%u page=%u double=%d\n",v.xres,v.yres,v.xres_virtual,v.yres_virtual,f.line_length,v.yoffset,double_page);
     return 0;
 fail:
-    fprintf(stderr,"q2 video: framebuffer unavailable or unsupported\n");
+    fprintf(stderr,"q2 video: framebuffer unavailable or unsupported (errno=%d)\n",errno);
     q2_video_close();
     return -1;
 }
 int q2_video_present(const uint32_t *src,size_t pitch)
 {
     if (!fb) return -1;
-    int rc=q2_rotate_frame(fb+offset,stride,bytes/4-offset,src,pitch);
-    if(!rc&&overlay)q2_draw_controls(fb+offset,stride,bytes/4-offset);
-    return rc;
+    size_t target=double_page?(size_t)back_page*stride:offset;
+    int rc=q2_rotate_frame(fb+target,stride,bytes/4-target,src,pitch);
+    if(rc)return rc;
+    if(overlay)q2_draw_controls(fb+target,stride,bytes/4-target);
+    if(double_page){
+        struct timespec now;
+        clock_gettime(CLOCK_MONOTONIC,&now);
+        long long us=(long long)(now.tv_sec-last_pan.tv_sec)*1000000+(now.tv_nsec-last_pan.tv_nsec)/1000;
+        if(us>=0&&us<17000)usleep((unsigned)(17000-us));
+        mode.yoffset=back_page;
+        if(ioctl(fd,FBIOPAN_DISPLAY,&mode)<0){
+            fprintf(stderr,"q2 video: page pan failed (%d); restoring visible page\n",errno);
+            if(ioctl(fd,FBIOGET_VSCREENINFO,&mode)<0)return -1;
+            if(mode.yoffset!=0&&mode.yoffset!=Q2_W)return -1;
+            offset=(size_t)mode.yoffset*stride;
+            double_page=0;
+            rc=q2_rotate_frame(fb+offset,stride,bytes/4-offset,src,pitch);
+            if(!rc&&overlay)q2_draw_controls(fb+offset,stride,bytes/4-offset);
+            return rc;
+        }
+        clock_gettime(CLOCK_MONOTONIC,&last_pan);
+        back_page=back_page?0:Q2_W;
+    }
+    return 0;
 }

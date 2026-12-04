@@ -7,6 +7,9 @@
 
 static uint32_t pixels[GAME_W*GAME_H];
 static bool opened=false;
+#ifdef Q2_TARGET
+extern "C" int q2_engine_title(void);
+#endif
 extern "C" int __wrap_SDL_Flip(SDL_Surface *surface)
 {
     if (!surface || surface->w!=GAME_W || surface->h!=GAME_H) {
@@ -24,16 +27,23 @@ extern "C" int __wrap_SDL_Flip(SDL_Surface *surface)
         int rc = SDL_BlitSurface(surface,NULL,rgb,NULL);
         SDL_FreeSurface(rgb);
         if (rc < 0) exit(1);
-        if (++frames == 100) {
-            puts("Q2_SMOKE: 100 frames presented");
-            exit(0);
-        }
+        unsigned lit=0;
+        for(unsigned i=0;i<GAME_W*GAME_H;i++)if(pixels[i]&0xffffffu)++lit;
+#ifdef Q2_TARGET
+        if(q2_engine_title()&&lit>1000){
+            if(++frames>=10){
+                puts("Q2_SMOKE: visible title screen");
+                exit(0);
+            }
+        }else frames=0;
+#else
+        (void)lit;(void)frames;
+#endif
         return 0;
     }
     if (!opened) {
-        if (q2_video_open()!=0) exit(1);
         opened=true;
-        atexit(q2_video_close);
+        fprintf(stderr,"q2: first engine frame %dx%d\n",surface->w,surface->h);
     }
     SDL_Surface *rgb=SDL_CreateRGBSurfaceFrom(pixels,GAME_W,GAME_H,32,
         GAME_W*4,0xff0000,0xff00,0xff,0);

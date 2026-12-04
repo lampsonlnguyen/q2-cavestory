@@ -11,9 +11,12 @@ sed -i 's/^#define CONFIG_DATA_EXTRACTOR$/\/\/ pre-extracted assets/' "$tmp/conf
 ! grep -q '^#define CONFIG_DATA_EXTRACTOR' "$tmp/config.h"
 sed -i 's|^#define CONFIG_ENABLE_TTF$|// bitmap fonts only on Q2|' "$tmp/config.h"
 cat >> "$tmp/main.cpp" <<'EOF'
+extern "C" int q2_engine_title(void){return game.mode==GM_TITLE;}
 extern "C" int q2_engine_menu(void){
  return game.paused || game.mode != GM_NORMAL;
 }
 EOF
+# Dummy SDL video has no real window focus; Q2 Pod owns app lifecycle.
+sed -i 's/if ((SDL_GetAppState() \& VISFLAGS) != VISFLAGS)/if (false)/' "$tmp/main.cpp"
 rm -rf build/nxengine-target
 mv "$tmp" build/nxengine-target

@@ -180,3 +180,7 @@ The target now draws thin directional and fire outlines plus inventory/map/pause
 ## Touch release recovery and controller presentation
 
 The input adapter now observes the kernel hyn_ts touchscreen (or Q2_TOUCHDEV override), without grabbing it, and clears missed touch releases after 300 ms. It falls back to the firmware socket if the event device cannot be opened. A non-neutral Bluetooth packet hides the overlay until the next local touch/button/wheel action. This is last-input-mode detection, not Bluetooth connection detection. Host tests exercise cancellation and mode switching; hardware permissions and event delivery remain unverified. QEMU startup remains a separate required gate.
+
+## Black-screen launch prevention
+
+Compared with Carbon-66/Q2-ClassiCube q2/Window_Q2.c and q2/Platform_Q2.c: Cave Story now opens the framebuffer before engine startup, detects the stock two-page 320x375 layout, draws to the hidden page and pans at a paced interval, restoring the original page on exit. If panning fails it attempts a visible-page fallback. Startup writes launch.log (and preserves launch-previous.log), checks mandatory game data, and disables desktop focus suspension in the Q2 target. The QEMU gate now requires ten consecutive visibly non-black title-screen frames rather than counting arbitrary frames; timeout diagnostics print engine and launch logs. This is not a physical framebuffer test and the new CI result is unverified. The previous QEMU job was still in progress and its logs could not be fetched.
