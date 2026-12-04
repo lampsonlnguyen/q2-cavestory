@@ -13,3 +13,7 @@ The script acquires the pinned English freeware archive automatically, verifies 
 ## Release gates
 
 The latest controller host tests and MIPS compile passed; asset retrieval failed on run 47410510972. New mirror/retry handling needs CI verification. Real hardware launch, audible output, save/load and cleanup are unverified. Original game artwork/data redistribution permission is unverified; no asset-containing public ZIP is published by this workflow. This is a release candidate, not a released tag.
+
+## Emulator feedback / pause fix
+
+User-reported 1.9.8 emulator validation at a8316da confirmed local build, standalone ZIP, movement, jump, projectile, inventory and themed overlay. Pause was unreachable because upstream desktop NXEngine requires F1 to resume and interprets Escape as quit. The Q2-only pause screen now accepts Centre, Return, touch Jump/Fire/Pause and Bluetooth A/B/Menu to resume. Hold Return remains the global SDL_QUIT path. Desktop reset/options shortcuts are removed from this Q2 pause screen rather than risk accidental reset. Movement remains touch D-pad or Bluetooth; physical side buttons retain weapon selection. Retest pause and long-hold exit before publishing.

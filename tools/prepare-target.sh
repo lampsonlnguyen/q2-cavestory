@@ -23,5 +23,35 @@ sed -i 's/safemode::run_until_key();/\/\* Q2: return from fatal startup error \*
 # Clock the silent fallback on the same thread as the game mixer.
 sed -i '/static inline void run_tick()/i extern "C" void q2_audio_tick();' "$tmp/main.cpp"
 sed -i 's/org_run();/org_run(); q2_audio_tick();/' "$tmp/main.cpp"
+# Replace the desktop F-key pause screen with Q2 resume controls.
+python3 - "$tmp/pause/pause.cpp" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])
+s=p.read_text()
+start=s.index("void pause_tick()")
+s=s[:start]+'''void pause_tick()
+{
+    ClearScreen(BLACK);
+    const char *title = "PAUSED";
+    const char *resume = "Centre / Return: Resume";
+    const char *touch = "Tap Jump, Fire or Pause to resume";
+    const char *exit = "Hold Return: Exit to Q2 Pod";
+    font_draw((SCREEN_WIDTH-GetFontWidth(title,0))/2,72,title,0,&bluefont);
+    font_draw((SCREEN_WIDTH-GetFontWidth(resume,0))/2,100,resume,0);
+    font_draw((SCREEN_WIDTH-GetFontWidth(touch,0))/2,120,touch,0);
+    font_draw((SCREEN_WIDTH-GetFontWidth(exit,0))/2,144,exit,0);
+    if (justpushed(JUMPKEY) || justpushed(FIREKEY) ||
+        justpushed(ESCKEY) || justpushed(F1KEY))
+    {
+        lastinputs[JUMPKEY] = lastinputs[FIREKEY] = lastinputs[ESCKEY] = lastinputs[F1KEY] = true;
+        game.pause(false);
+    }
+}
+'''
+p.write_text(s)
+PY
+# Correct upstream mapping bounds on the Q2 target.
+sed -i 's/for(i=0;i<=SDLK_LAST;i++)/for(i=0;i<SDLK_LAST;i++)/' "$tmp/input.cpp"
 rm -rf build/nxengine-target
 mv "$tmp" build/nxengine-target
