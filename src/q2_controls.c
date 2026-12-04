@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "q2_controls.h"
+#include "q2_touch_layout.h"
 #include <stdio.h>
 #include <string.h>
 static void change(q2_controls *c,unsigned *slot,unsigned value){
@@ -30,17 +31,9 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
  if(!strncmp(line,"t u",3)){change(c,&c->touch,0);return 1;}
  if(sscanf(line,"t %c %d %d %c",&action,&x,&y,&extra)==3&&(action=='d'||action=='m')){
   c->pad_mode=0;
-  unsigned b=0;
-  if(x>=0&&x<375&&y>=0&&y<320){
-   if(x<108&&y>=208){
-    int dx=x-54,dy=y-264;
-    if(dx< -12)b|=C_LEFT;
-    if(dx>12)b|=C_RIGHT;
-    if(dy< -12)b|=C_UP;
-    if(dy>12)b|=C_DOWN;
-   } else if(y>=280&&x>=260)b=C_FIRE;
-   else if(y<40)b=x<125?C_INV:x<250?C_MAP:C_PAUSE;
-  }
+  unsigned b=q2_touch_hit(x,y);
+  /* Menu pills are tap-only, not triggered while sliding across the screen. */
+  if(action=='m'&&(b&(C_INV|C_MAP|C_PAUSE)))b=0;
   change(c,&c->touch,b);return 1;
  }
  return 0;

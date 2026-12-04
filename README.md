@@ -196,3 +196,7 @@ Compared Q2_KeyFor in Carbon-66/Q2-ClassiCube/q2/Window_Q2.c: Centre and Play co
 ## Packaging validation and physical-button overlap
 
 Run 47250908890 passed the target startup job but failed the host input regression: releasing Play erroneously cleared Centre's held jump. Each physical button now owns its own held action; shared actions are combined rather than cleared by another button's release. The user-supplied title wordmark replaces only pane.png. CI builds and checks the complete standalone ZIP locally after startup, without publishing the unverified game assets. The package is not a public release.
+
+## Touch controller appearance
+
+The overlay now follows q2-pico8's cross-shaped, translucent slate D-pad, white arrows, round O (jump) and X (shoot) buttons, blue pressed feedback, and compact inventory/map/menu pills. Shared geometry keeps artwork and hit areas aligned. The physical clickwheel/button mapping is unchanged, and Bluetooth still hides the overlay. The game retains its native 320x240 picture centered in the 375x320 landscape view. Touch layout and blended drawing have regression tests. Reference: lampsonlnguyen/q2-pico8 src/q2_input.c and src/q2_platform.c.

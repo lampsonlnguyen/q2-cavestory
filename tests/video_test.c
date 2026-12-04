@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "../src/q2_video.h"
+#include "../src/q2_touch_layout.h"
 #include <assert.h>
 #include <stdio.h>
 #define S 336
@@ -27,9 +28,17 @@ int main(void){
     assert(q2_rotate_frame(dst,Q2_H-1,Q2_W*S,src,pitch)==-1);
     assert(q2_rotate_frame(dst,S,Q2_W*S,src,GAME_W-1)==-1);
     q2_draw_controls(dst,S,Q2_W*S);
-    assert(dst[at(54,264)]==0xffd0d8e0);
-    assert(dst[at(317,300)]==0xffd0d8e0);
-    assert(dst[at(8,8)]==0xffd0d8e0);
+    uint32_t idle=dst[at(51,241)];
+    assert(idle!=0xff000000);
+    assert(dst[at(12,202)]==0xff000000); /* cross, not a filled square */
+    assert(dst[at(304,260)]!=0xff000000);
+    assert(dst[at(346,222)]!=0xff000000);
+    assert(dst[at(96,23)]!=0xff000000);
+    assert(q2_rotate_frame(dst,S,Q2_W*S,src,pitch)==0);
+    q2_video_held(C_LEFT);
+    q2_draw_controls(dst,S,Q2_W*S);
+    assert((dst[at(20,235)]&255)>100); /* active blue arm */
+    assert(dst[at(51,241)]==idle);
     assert(dst[Q2_W*S]==0xdeadbeef);
     puts("Q2 video rotation, borders, stride and bounds OK");
 }

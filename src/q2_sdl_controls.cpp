@@ -116,7 +116,7 @@ extern "C" int __wrap_SDL_PollEvent(SDL_Event *event){
   drain(input,false,now);drain(pad,true,now);
   recover_touch(now);
   q2_video_overlay(!state.pad_mode);
-  desired=q2_control_sample(&state,now);batch=true;
+  desired=q2_control_sample(&state,now);q2_video_held(desired);batch=true;
  }
  if((state.quit||terminate_requested)&&!quit_sent){memset(event,0,sizeof *event);event->type=SDL_QUIT;quit_sent=1;return 1;}
  static const SDLKey keys[]={SDLK_LEFT,SDLK_RIGHT,SDLK_UP,SDLK_DOWN,SDLK_z,SDLK_x,

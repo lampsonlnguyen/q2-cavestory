@@ -12,6 +12,7 @@ int q2_rotate_frame(uint32_t *dst, size_t stride, size_t words,
                     const uint32_t *src, size_t pitch);
 void q2_draw_controls(uint32_t *dst,size_t stride,size_t words);
 void q2_video_overlay(int visible);
+void q2_video_held(unsigned held);
 int q2_video_open(void);
 int q2_video_present(const uint32_t *src, size_t pitch);
 void q2_video_close(void);
