@@ -106,3 +106,32 @@ jobs:
           name: q2-mips-diagnostic
           path: build/q2/nx
           if-no-files-found: error
+
+  beta-release:
+    needs: [assets, host, device]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: q2-cavestory-v0.1.0-beta
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: q2-mips-diagnostic
+          path: release-bin
+      - name: Publish beta prerelease once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v0.1.0-beta
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Beta already published; not overwriting"
+            exit 0
+          fi
+          test -s release-bin/nx
+          cp release-bin/nx q2-cavestory-mips
+          sha256sum q2-cavestory-mips > SHA256SUMS.txt
+          gh release create "$tag" q2-cavestory-mips SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Cave Story v0.1.0-beta" --notes-file RELEASE-BETA.md --prerelease
