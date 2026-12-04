@@ -30,8 +30,11 @@ int main(void){
  assert(q2_control_event(&menu,"k u 222",106));
  assert(q2_control_event(&menu,"k d 171",107));
  assert(q2_control_sample(&menu,108)&C_JUMP);
+ assert(q2_control_event(&menu,"k d 218",108));
+ assert(q2_control_event(&menu,"k u 171",109));
+ assert(q2_control_sample(&menu,110)&C_JUMP);
  q2_control_menu(&menu,0);
- assert(!(q2_control_sample(&menu,109)&(C_UP|C_DOWN)));
+ assert(!(q2_control_sample(&menu,111)&(C_UP|C_DOWN|C_JUMP)));
  q2_controls touch={0};
  assert(q2_control_event(&touch,"t d 10 264",1));
  q2_touch_cancel(&touch);

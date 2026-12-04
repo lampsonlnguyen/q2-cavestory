@@ -34,8 +34,12 @@ def main():
     args = p.parse_args()
     subprocess.run(["bash", str(ROOT/"tools/check-elf.sh"), str(args.binary)], check=True)
     files = collect(args.assets)
-    if any(name in {"q2app", "q2-cavestory"} for _,name in files):
+    artwork = ("icon.png", "icon-40.png", "pane.png", "ICON-SOURCE.md")
+    if any(name in {"q2app", "q2-cavestory", *artwork} for _,name in files):
         raise ValueError("Asset conflicts with card application")
+    for name in artwork:
+        if not (ROOT/"card"/name).is_file():
+            raise ValueError(f"Missing required card artwork: {name}")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.output, "x", zipfile.ZIP_DEFLATED) as z:
         for src,name in files:
@@ -46,7 +50,7 @@ def main():
         info.external_attr = 0o100755 << 16
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, args.binary.read_bytes())
-        for name in ("icon.png", "icon-40.png", "pane.png", "ICON-SOURCE.md"):
+        for name in artwork:
             path=ROOT/"card"/name
             if not path.is_file():
                 raise ValueError(f"Missing required card artwork: {name}")

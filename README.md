@@ -192,3 +192,7 @@ Run 47234424695 reached graphics, sprites and fonts, then failed SDL audio threa
 ## ClassiCube control consistency
 
 Compared Q2_KeyFor in Carbon-66/Q2-ClassiCube/q2/Window_Q2.c: Centre and Play confirm in menus, Previous backs out, Return pauses/backs out, wheel scrolls, and side buttons switch weapons in gameplay. Next remains down in menus as a convenience. SIGTERM/SIGINT/SIGHUP now request normal engine exit through SDL_QUIT, allowing framebuffer and socket cleanup; stale socket recovery only removes an endpoint after a connection-refused probe. Tests cover menu mapping. Packaging excludes runtime logs and generated sound cache. Physical shutdown and remapped NXEngine keys still need testing; icons and asset redistribution permission are not yet verified.
+
+## Packaging validation and physical-button overlap
+
+Run 47250908890 passed the target startup job but failed the host input regression: releasing Play erroneously cleared Centre's held jump. Each physical button now owns its own held action; shared actions are combined rather than cleared by another button's release. The user-supplied title wordmark replaces only pane.png. CI builds and checks the complete standalone ZIP locally after startup, without publishing the unverified game assets. The package is not a public release.

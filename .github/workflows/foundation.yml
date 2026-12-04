@@ -77,6 +77,19 @@ jobs:
           Q2_CAVESTORY_SMOKE=1 SDL_AUDIODRIVER=dummy timeout -k 5s 90s qemu-mipsel -L "$Q2_SYSROOT" "$PWD/build/game-assets/q2-cavestory" > build/smoke.log 2>&1 || { cat build/smoke.log; cat build/game-assets/launch.log build/game-assets/debug.txt || true; exit 1; }
           cat build/smoke.log
           grep -F 'Q2_SMOKE: visible title screen' build/smoke.log
+      - name: Validate standalone package locally (no public asset upload)
+        run: |
+          rm -f build/game-assets/q2-cavestory
+          python3 tools/package-card.py
+          python3 -m zipfile -t dist/q2-cavestory-diagnostic.zip
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("dist/q2-cavestory-diagnostic.zip") as z:
+              for name in ("q2app","q2-cavestory","icon.png","icon-40.png","pane.png","data/npc.tbl","stage.dat"):
+                  assert z.getinfo(".cavestory/"+name).file_size > 0
+              assert z.getinfo(".cavestory/q2-cavestory").external_attr >> 16 & 0o111
+              assert len(z.namelist()) == len(set(z.namelist()))
+          PY
       - name: Preserve startup diagnostics
         if: always()
         uses: actions/upload-artifact@v4

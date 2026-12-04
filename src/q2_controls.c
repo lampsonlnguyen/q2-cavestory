@@ -11,17 +11,18 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
  if(sscanf(line,"k %c %d %c",&action,&k,&extra)==2){
   if(action!='d'&&action!='u')return 0;
   c->pad_mode=0;
-  unsigned bit=0;
-  switch(k){case 170:bit=C_PAUSE;break;case 171:bit=c->menu?C_JUMP:C_FIRE;break;
-   case 222:case 172:bit=c->menu?C_PAUSE:C_PREV;break;case 223:case 173:bit=c->menu?C_DOWN:C_NEXT;break;
-   case 218:bit=C_JUMP;break;default:return 0;}
+  unsigned bit=0,slot=0;
+  switch(k){case 170:slot=0;bit=C_PAUSE;break;
+   case 171:slot=1;bit=c->menu?C_JUMP:C_FIRE;break;
+   case 222:case 172:slot=2;bit=c->menu?C_PAUSE:C_PREV;break;
+   case 223:case 173:slot=3;bit=c->menu?C_DOWN:C_NEXT;break;
+   case 218:slot=4;bit=C_JUMP;break;default:return 0;}
   if(k==170){if(action=='d'&&!c->return_down){c->return_down=1;c->return_at=now;}
    if(action=='u'){if(c->return_down&&now-c->return_at>=700)c->quit=1;c->return_down=0;}}
-  unsigned clear=bit;
-  if(k==222||k==172)clear=C_PAUSE|C_PREV;
-  if(k==223||k==173)clear=C_DOWN|C_NEXT;
-  if(k==171)clear=C_FIRE|C_JUMP;
-  change(c,&c->physical,action=='d'?(c->physical&~clear)|bit:c->physical&~clear);return 1;
+  c->held[slot]=action=='d'?bit:0;
+  unsigned combined=0;
+  for(unsigned i=0;i<5;i++)combined|=c->held[i];
+  change(c,&c->physical,combined);return 1;
  }
  if(sscanf(line,"w %d %c",&k,&extra)==1){
   if(k){c->pad_mode=0;change(c,&c->wheel,k>0?(c->menu?C_UP:C_PREV):(c->menu?C_DOWN:C_NEXT));c->wheel_at=now;}return 1;
@@ -71,7 +72,8 @@ void q2_touch_cancel(q2_controls *c){
 void q2_control_menu(q2_controls *c,int menu){
  if(c->menu==menu)return;
  c->menu=menu;
- c->physical&=~(C_PREV|C_NEXT|C_UP|C_DOWN|C_FIRE|C_JUMP|C_PAUSE);
+ memset(c->held,0,sizeof c->held);
+ c->physical=0;
  c->wheel=0;
  c->edges&=~(C_PREV|C_NEXT|C_UP|C_DOWN|C_FIRE|C_JUMP|C_PAUSE);
 }
