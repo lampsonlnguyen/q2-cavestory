@@ -8,6 +8,14 @@
 #include <string.h>
 #include <stdio.h>
 #include <fcntl.h>
+#include <signal.h>
+#include <errno.h>
+static volatile sig_atomic_t terminate_requested;
+static void request_exit(int){terminate_requested=1;}
+extern "C" void q2_install_signals(){
+ struct sigaction sa;memset(&sa,0,sizeof sa);sa.sa_handler=request_exit;sigemptyset(&sa.sa_mask);
+ sigaction(SIGTERM,&sa,NULL);sigaction(SIGINT,&sa,NULL);sigaction(SIGHUP,&sa,NULL);
+}
 #include <linux/input.h>
 #include "q2_video.h"
 static q2_controls state;
@@ -61,7 +69,14 @@ static int bind_input(const char *path){
  memset(&addr,0,sizeof addr);addr.sun_family=AF_UNIX;
  if(strlen(path)>=sizeof addr.sun_path){close(fd);return -1;}
  strcpy(addr.sun_path,path);
- if(bind(fd,(struct sockaddr*)&addr,sizeof addr)<0){close(fd);return -1;}
+ if(bind(fd,(struct sockaddr*)&addr,sizeof addr)<0){
+  if(errno!=EADDRINUSE){close(fd);return -1;}
+  int probe=socket(AF_UNIX,SOCK_DGRAM|SOCK_CLOEXEC,0);
+  if(probe<0){close(fd);return -1;}
+  int rc=connect(probe,(struct sockaddr*)&addr,sizeof addr),err=errno;
+  close(probe);
+  if(rc==0||err!=ECONNREFUSED||unlink(path)<0||bind(fd,(struct sockaddr*)&addr,sizeof addr)<0){close(fd);return -1;}
+ }
  return fd;
 }
 static void close_inputs(){
@@ -103,7 +118,7 @@ extern "C" int __wrap_SDL_PollEvent(SDL_Event *event){
   q2_video_overlay(!state.pad_mode);
   desired=q2_control_sample(&state,now);batch=true;
  }
- if(state.quit&&!quit_sent){memset(event,0,sizeof *event);event->type=SDL_QUIT;quit_sent=1;return 1;}
+ if((state.quit||terminate_requested)&&!quit_sent){memset(event,0,sizeof *event);event->type=SDL_QUIT;quit_sent=1;return 1;}
  static const SDLKey keys[]={SDLK_LEFT,SDLK_RIGHT,SDLK_UP,SDLK_DOWN,SDLK_z,SDLK_x,
   SDLK_a,SDLK_s,SDLK_q,SDLK_w,SDLK_ESCAPE};
  for(unsigned i=0;i<sizeof keys/sizeof *keys;i++){

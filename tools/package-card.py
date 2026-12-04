@@ -21,7 +21,7 @@ def collect(assets):
         if not p.is_file():
             continue
         rel = p.relative_to(assets)
-        if p.suffix.lower() in {".exe", ".dll"} or p.name.lower().startswith("profile") or p.name.lower() in {"settings.dat", "debug.txt"} or rel.parts[0] == "replay":
+        if p.suffix.lower() in {".exe", ".dll"} or p.name.lower().startswith("profile") or p.name.lower() in {"settings.dat", "debug.txt", "launch.log", "launch-previous.log", "sndcache.pcm"} or rel.parts[0] == "replay":
             continue
         files.append((p, rel.as_posix()))
     return files

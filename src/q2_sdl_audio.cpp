@@ -82,9 +82,11 @@ static void init_once(){
   if(*p)(*p)();
  constructors_ran=true;
 }
+extern "C" void q2_install_signals();
 extern "C" int __real_main(int,char **);
 extern "C" int __wrap_main(int argc,char **argv){
  init_once();
+ q2_install_signals();
  char *app=strdup(argv[0]);
  if(!app)return 1;
  char *slash=strrchr(app,'/');

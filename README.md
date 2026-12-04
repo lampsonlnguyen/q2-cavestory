@@ -188,3 +188,7 @@ Compared with Carbon-66/Q2-ClassiCube q2/Window_Q2.c and q2/Platform_Q2.c: Cave 
 ## Audio-thread startup blocker
 
 Run 47234424695 reached graphics, sprites and fonts, then failed SDL audio thread creation even with the dummy driver. The new QEMU path runs the actual NXEngine mixer synchronously in bounded blocks, without a device or thread. The normal ALSA path is retained; if both SDL audio drivers fail, the same silent mixer keeps the game responsive rather than hanging at startup. Fatal startup screens no longer wait indefinitely for input. This fallback is silent, not proof of working hardware audio, and the physical SDL/ALSA thread issue remains to be tested. Startup logs are uploaded even when CI fails. The visible-title gate remains mandatory.
+
+## ClassiCube control consistency
+
+Compared Q2_KeyFor in Carbon-66/Q2-ClassiCube/q2/Window_Q2.c: Centre and Play confirm in menus, Previous backs out, Return pauses/backs out, wheel scrolls, and side buttons switch weapons in gameplay. Next remains down in menus as a convenience. SIGTERM/SIGINT/SIGHUP now request normal engine exit through SDL_QUIT, allowing framebuffer and socket cleanup; stale socket recovery only removes an endpoint after a connection-refused probe. Tests cover menu mapping. Packaging excludes runtime logs and generated sound cache. Physical shutdown and remapped NXEngine keys still need testing; icons and asset redistribution permission are not yet verified.

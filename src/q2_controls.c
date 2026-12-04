@@ -12,14 +12,15 @@ int q2_control_event(q2_controls *c,const char *line,unsigned now){
   if(action!='d'&&action!='u')return 0;
   c->pad_mode=0;
   unsigned bit=0;
-  switch(k){case 170:bit=C_PAUSE;break;case 171:bit=C_FIRE;break;
-   case 222:case 172:bit=c->menu?C_UP:C_PREV;break;case 223:case 173:bit=c->menu?C_DOWN:C_NEXT;break;
+  switch(k){case 170:bit=C_PAUSE;break;case 171:bit=c->menu?C_JUMP:C_FIRE;break;
+   case 222:case 172:bit=c->menu?C_PAUSE:C_PREV;break;case 223:case 173:bit=c->menu?C_DOWN:C_NEXT;break;
    case 218:bit=C_JUMP;break;default:return 0;}
   if(k==170){if(action=='d'&&!c->return_down){c->return_down=1;c->return_at=now;}
    if(action=='u'){if(c->return_down&&now-c->return_at>=700)c->quit=1;c->return_down=0;}}
   unsigned clear=bit;
-  if(k==222||k==172)clear=C_UP|C_PREV;
+  if(k==222||k==172)clear=C_PAUSE|C_PREV;
   if(k==223||k==173)clear=C_DOWN|C_NEXT;
+  if(k==171)clear=C_FIRE|C_JUMP;
   change(c,&c->physical,action=='d'?(c->physical&~clear)|bit:c->physical&~clear);return 1;
  }
  if(sscanf(line,"w %d %c",&k,&extra)==1){
@@ -70,9 +71,9 @@ void q2_touch_cancel(q2_controls *c){
 void q2_control_menu(q2_controls *c,int menu){
  if(c->menu==menu)return;
  c->menu=menu;
- c->physical&=~(C_PREV|C_NEXT|C_UP|C_DOWN);
+ c->physical&=~(C_PREV|C_NEXT|C_UP|C_DOWN|C_FIRE|C_JUMP|C_PAUSE);
  c->wheel=0;
- c->edges&=~(C_PREV|C_NEXT|C_UP|C_DOWN);
+ c->edges&=~(C_PREV|C_NEXT|C_UP|C_DOWN|C_FIRE|C_JUMP|C_PAUSE);
 }
 unsigned q2_control_sample(q2_controls *c,unsigned now){
  if(c->return_down&&now-c->return_at>=700)c->quit=1;
