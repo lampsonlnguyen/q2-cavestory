@@ -34,7 +34,7 @@ make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   "INCPATH=-I$sdl/include/SDL -I$sdl/include -I." \
   "LFLAGS=$flags -L$old -static-libstdc++ -L$sysroot/lib -L$sdl/lib -Wl,-rpath-link,$sdl/lib -Wl,--dynamic-linker,/lib/ld-linux-mipsn8.so.1 -Wl,--no-warn-mismatch" \
   "OBJCOMP=$PWD/build/q2/runtime.o $PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
-  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
+  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=SDL_CloseAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
 mkdir -p build/q2
 cp build/nxengine-target/nx build/q2/nx
 patchelf --remove-needed ld-linux-mipsn8.so.1 build/q2/nx

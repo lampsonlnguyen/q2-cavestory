@@ -11,6 +11,31 @@ static unsigned volume=100;
 static int mono,swap;
 static void (*mix)(void *,Uint8 *,int);
 static void *mix_data;
+static bool synchronous=false;
+static unsigned last_mix,credit;
+static unsigned mix_rate,mix_samples;
+static Uint8 silent_pcm[4096];
+extern "C" void q2_audio_tick(){
+ if(!synchronous)return;
+ unsigned now=SDL_GetTicks(),elapsed=now-last_mix;last_mix=now;
+ if(elapsed>100)elapsed=100;
+ credit+=elapsed*mix_rate;
+ while(credit>=mix_samples*1000){
+  credit-=mix_samples*1000;
+  memset(silent_pcm,0,mix_samples*4);
+  if(mix)mix(mix_data,silent_pcm,mix_samples*4);
+ }
+}
+static int synchronous_audio(SDL_AudioSpec *desired,SDL_AudioSpec *obtained){
+ if(!desired->samples||desired->samples>1024||desired->freq<=0||desired->freq>48000)return -1;
+ *obtained=*desired;obtained->size=desired->samples*4;obtained->silence=0;
+ mix_rate=desired->freq;mix_samples=desired->samples;credit=0;last_mix=SDL_GetTicks();synchronous=true;
+ fprintf(stderr,"q2 audio: synchronous silent mixer (no audio thread)\n");return 0;
+}
+extern "C" void __real_SDL_CloseAudio(void);
+extern "C" void __wrap_SDL_CloseAudio(void){
+ synchronous=false;mix=NULL;__real_SDL_CloseAudio();
+}
 static void SDLCALL audio_callback(void *,Uint8 *stream,int len){
  memset(stream,0,(size_t)len);
  if(mix)mix(mix_data,stream,len);
@@ -22,21 +47,23 @@ extern "C" int __wrap_SDL_OpenAudio(SDL_AudioSpec *desired,SDL_AudioSpec *obtain
  SDL_AudioSpec spec=*desired;
  mix=spec.callback;mix_data=spec.userdata;
  spec.callback=audio_callback;spec.userdata=NULL;
+ const char *smoke=getenv("Q2_CAVESTORY_SMOKE");
+ if(smoke&&!strcmp(smoke,"1"))return synchronous_audio(desired,obtained);
  /* Preserve the engine's sample clock and lock/callback semantics via SDL. */
  for(int attempt=0;attempt<10;attempt++){
   if(__real_SDL_OpenAudio(&spec,obtained)==0){
    if(obtained->freq==desired->freq&&obtained->format==desired->format&&obtained->channels==2)return 0;
-   SDL_CloseAudio();break;
+   __real_SDL_CloseAudio();break;
   }
   SDL_Delay(200);
  }
  fprintf(stderr,"q2 audio: ALSA unavailable, trying silent SDL driver\n");
  SDL_QuitSubSystem(SDL_INIT_AUDIO);
  setenv("SDL_AUDIODRIVER","dummy",1);
- if(SDL_InitSubSystem(SDL_INIT_AUDIO)<0)return -1;
- if(__real_SDL_OpenAudio(&spec,obtained)<0)return -1;
+ if(SDL_InitSubSystem(SDL_INIT_AUDIO)<0)return synchronous_audio(desired,obtained);
+ if(__real_SDL_OpenAudio(&spec,obtained)<0)return synchronous_audio(desired,obtained);
  if(obtained->freq!=desired->freq||obtained->format!=desired->format||obtained->channels!=2){
-  SDL_CloseAudio();return -1;
+  __real_SDL_CloseAudio();return synchronous_audio(desired,obtained);
  }
  return 0;
 }

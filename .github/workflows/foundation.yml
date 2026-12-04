@@ -77,6 +77,16 @@ jobs:
           Q2_CAVESTORY_SMOKE=1 SDL_AUDIODRIVER=dummy timeout -k 5s 90s qemu-mipsel -L "$Q2_SYSROOT" "$PWD/build/game-assets/q2-cavestory" > build/smoke.log 2>&1 || { cat build/smoke.log; cat build/game-assets/launch.log build/game-assets/debug.txt || true; exit 1; }
           cat build/smoke.log
           grep -F 'Q2_SMOKE: visible title screen' build/smoke.log
+      - name: Preserve startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q2-startup-logs
+          path: |
+            build/smoke.log
+            build/game-assets/launch.log
+            build/game-assets/debug.txt
+          if-no-files-found: ignore
       - name: Upload diagnostic executable only
         uses: actions/upload-artifact@v4
         with:
