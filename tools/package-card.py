@@ -46,10 +46,11 @@ def main():
         info.external_attr = 0o100755 << 16
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, args.binary.read_bytes())
-        for name in ("icon.png", "icon-40.png", "pane.png"):
+        for name in ("icon.png", "icon-40.png", "pane.png", "ICON-SOURCE.md"):
             path=ROOT/"card"/name
-            if path.is_file():
-                z.write(path, ".cavestory/"+name)
+            if not path.is_file():
+                raise ValueError(f"Missing required card artwork: {name}")
+            z.write(path, ".cavestory/"+name)
     print(args.output)
 
 if __name__ == "__main__":
