@@ -1,0 +1,54 @@
+name: Attach complete beta card package
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/beta-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cavestory-beta-package
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 86d03c8c72a1229ca18a96e2b7a39f0ef5dc2603
+      - name: Install asset extraction tools
+        run: sudo apt-get update && sudo apt-get install -y python3 g++ git libsdl1.2-dev binutils
+      - name: Download and verify existing beta binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-bin
+          gh release download v0.1.0-beta --repo "$GITHUB_REPOSITORY" --pattern q2-cavestory-mips --pattern SHA256SUMS.txt --dir release-bin
+          (cd release-bin && sha256sum -c SHA256SUMS.txt)
+      - name: Assemble complete offline card
+        run: |
+          bash tools/build-alpha-package.sh "$PWD/release-bin/q2-cavestory-mips" "$PWD/dist/q2-cavestory-v0.1.0-beta.zip"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          with zipfile.ZipFile("dist/q2-cavestory-v0.1.0-beta.zip") as z:
+              assert z.testzip() is None
+              assert len(z.namelist()) == len(set(z.namelist()))
+              for name in ("q2app","q2-cavestory","icon.png","icon-40.png","pane.png","data/npc.tbl","stage.dat","wavetable.dat","org/theme.org","pxt/fx01.pxt"):
+                  assert z.getinfo(".cavestory/"+name).file_size > 0
+              assert z.read(".cavestory/q2-cavestory")==Path("release-bin/q2-cavestory-mips").read_bytes()
+              assert z.getinfo(".cavestory/q2-cavestory").external_attr >> 16 & 0o111
+          PY
+          (cd dist && sha256sum q2-cavestory-v0.1.0-beta.zip > SHA256SUMS-ZIP.txt)
+      - name: Attach complete package to existing beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v0.1.0-beta dist/q2-cavestory-v0.1.0-beta.zip dist/SHA256SUMS-ZIP.txt --repo "$GITHUB_REPOSITORY"
+          gh release view v0.1.0-beta --repo "$GITHUB_REPOSITORY" --json body --jq .body > /tmp/old-notes
+          {
+            printf '## Complete Q2 installation ZIP\n\nDownload q2-cavestory-v0.1.0-beta.zip and extract its hidden .cavestory directory to the root of the SD card. No ROM, compilation or network connection is needed on the Q2. Back up any existing saves first.\n\nThe original freeware game and translation notices are retained in the package. Redistribution terms of the original assets have not been independently verified.\n\n'
+            sed 's/Original game data redistribution terms are not verified, so the release itself distributes the engine binary rather than the asset-containing ZIP./The binary-only assembly route remains available as an alternative./' /tmp/old-notes
+          } > /tmp/new-notes
+          gh release edit v0.1.0-beta --repo "$GITHUB_REPOSITORY" --notes-file /tmp/new-notes
