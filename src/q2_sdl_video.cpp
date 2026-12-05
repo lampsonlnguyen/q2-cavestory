@@ -7,6 +7,18 @@
 
 static uint32_t pixels[GAME_W*GAME_H];
 static bool opened=false;
+static SDL_Surface *rgb=NULL;
+static void free_rgb(){if(rgb)SDL_FreeSurface(rgb);rgb=NULL;}
+static int convert(SDL_Surface *surface){
+ if(surface->format->BytesPerPixel==4 && surface->format->Rmask==0xff0000 && surface->format->Gmask==0xff00 && surface->format->Bmask==0xff){
+  if(SDL_MUSTLOCK(surface)&&SDL_LockSurface(surface)<0)return -1;
+  for(int y=0;y<GAME_H;y++)memcpy(pixels+y*GAME_W,(const Uint8*)surface->pixels+y*surface->pitch,GAME_W*4);
+  if(SDL_MUSTLOCK(surface))SDL_UnlockSurface(surface);
+  return 0;
+ }
+ if(!rgb){rgb=SDL_CreateRGBSurfaceFrom(pixels,GAME_W,GAME_H,32,GAME_W*4,0xff0000,0xff00,0xff,0);if(!rgb)return -1;atexit(free_rgb);}
+ return SDL_BlitSurface(surface,NULL,rgb,NULL);
+}
 #ifdef Q2_TARGET
 extern "C" int q2_engine_title(void);
 #endif
@@ -21,12 +33,7 @@ extern "C" int __wrap_SDL_Flip(SDL_Surface *surface)
     const char *smoke = getenv("Q2_CAVESTORY_SMOKE");
     static unsigned frames = 0;
     if (smoke && !strcmp(smoke, "1")) {
-        SDL_Surface *rgb = SDL_CreateRGBSurfaceFrom(pixels,GAME_W,GAME_H,32,
-            GAME_W*4,0xff0000,0xff00,0xff,0);
-        if (!rgb) exit(1);
-        int rc = SDL_BlitSurface(surface,NULL,rgb,NULL);
-        SDL_FreeSurface(rgb);
-        if (rc < 0) exit(1);
+        if(convert(surface)<0)exit(1);
         unsigned lit=0;
         for(unsigned i=0;i<GAME_W*GAME_H;i++)if(pixels[i]&0xffffffu)++lit;
 #ifdef Q2_TARGET
@@ -45,11 +52,7 @@ extern "C" int __wrap_SDL_Flip(SDL_Surface *surface)
         opened=true;
         fprintf(stderr,"q2: first engine frame %dx%d\n",surface->w,surface->h);
     }
-    SDL_Surface *rgb=SDL_CreateRGBSurfaceFrom(pixels,GAME_W,GAME_H,32,
-        GAME_W*4,0xff0000,0xff00,0xff,0);
-    if (!rgb) exit(1);
-    int rc=SDL_BlitSurface(surface,NULL,rgb,NULL);
-    SDL_FreeSurface(rgb);
+    int rc=convert(surface);
     if (rc<0 || q2_video_present(pixels,GAME_W)<0) {
         fprintf(stderr,"q2 video: frame conversion/presentation failed\n");
         exit(1);

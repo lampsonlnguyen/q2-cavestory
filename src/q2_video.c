@@ -21,7 +21,7 @@ static size_t bytes, stride, offset;
 static struct fb_var_screeninfo mode;
 static unsigned original_page,back_page;
 static int double_page;
-static struct timespec last_pan;
+
 
 int q2_rotate_frame(uint32_t *dst, size_t s, size_t n,
                     const uint32_t *src, size_t pitch)
@@ -112,7 +112,7 @@ int q2_video_open(void)
     fb=p;mode=v;original_page=v.yoffset;
     double_page=(v.yres_virtual>=2*Q2_W && (v.yoffset==0||v.yoffset==Q2_W) && (uint64_t)2*Q2_W*f.line_length<=f.smem_len);
     back_page=v.yoffset?0:Q2_W;
-    clock_gettime(CLOCK_MONOTONIC,&last_pan);
+
     fprintf(stderr,"q2 video: %ux%u virtual %ux%u stride=%u page=%u double=%d\n",v.xres,v.yres,v.xres_virtual,v.yres_virtual,f.line_length,v.yoffset,double_page);
     return 0;
 fail:
@@ -128,10 +128,7 @@ int q2_video_present(const uint32_t *src,size_t pitch)
     if(rc)return rc;
     if(overlay)q2_draw_controls(fb+target,stride,bytes/4-target);
     if(double_page){
-        struct timespec now;
-        clock_gettime(CLOCK_MONOTONIC,&now);
-        long long us=(long long)(now.tv_sec-last_pan.tv_sec)*1000000+(now.tv_nsec-last_pan.tv_nsec)/1000;
-        if(us>=0&&us<17000)usleep((unsigned)(17000-us));
+        /* NXEngine owns the game clock; never add another sleep here. */
         mode.yoffset=back_page;
         if(ioctl(fd,FBIOPAN_DISPLAY,&mode)<0){
             fprintf(stderr,"q2 video: page pan failed (%d); restoring visible page\n",errno);

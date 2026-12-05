@@ -53,5 +53,17 @@ p.write_text(s)
 PY
 # Correct upstream mapping bounds on the Q2 target.
 sed -i 's/for(i=0;i<=SDLK_LAST;i++)/for(i=0;i<SDLK_LAST;i++)/' "$tmp/input.cpp"
+# Use a fixed-step deadline rather than accumulating every scheduling delay.
+# Limit catch-up to two ticks; never change gameplay tick duration.
+python3 - "$tmp/main.cpp" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])
+s=p.read_text()
+old="nexttick = curtime + GAME_WAIT;"
+assert s.count(old)==1
+s=s.replace(old,"nexttick = (nexttick && !game.ffwdtime && curtime-nexttick <= 2*GAME_WAIT) ? nexttick + GAME_WAIT : curtime + GAME_WAIT;")
+p.write_text(s)
+PY
 rm -rf build/nxengine-target
 mv "$tmp" build/nxengine-target

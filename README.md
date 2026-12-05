@@ -204,3 +204,7 @@ The overlay now follows q2-pico8's cross-shaped, translucent slate D-pad, white 
 ### Cave Story overlay refinement
 
 The PICO8-inspired overlay is replaced by a smaller 66 px pixel cross, stepped action buttons with jump/fire pictograms, and compact inventory/map/pause icons. Muted charcoal and warm ivory keep the game visible; held actions use amber. Physical and Bluetooth mappings are unchanged. Geometry and hit-target tests were updated; physical display review is pending.
+
+## Performance pass 1
+
+Physical beta feedback reported slow startup and gameplay. Removed redundant framebuffer sleep (engine already owns the tick clock), made the engine deadline advance at fixed intervals with bounded catch-up, reused the SDL conversion surface and bypassed conversion for matching 32-bit RGB surfaces, and shortened failed audio-open retry delays from 2 seconds to 160 ms. These are source-confirmed inefficiencies, not measured speedups. First-run sound synthesis (sndcache.pcm and drum.pcm) remains a likely startup bottleneck; collect launch.log and debug.txt on first and second launch. No gameplay timing constants or controller mappings changed. Hardware testing required.
