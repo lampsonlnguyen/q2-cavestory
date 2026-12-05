@@ -208,3 +208,7 @@ The PICO8-inspired overlay is replaced by a smaller 66 px pixel cross, stepped a
 ## Performance pass 1
 
 Physical beta feedback reported slow startup and gameplay. Removed redundant framebuffer sleep (engine already owns the tick clock), made the engine deadline advance at fixed intervals with bounded catch-up, reused the SDL conversion surface and bypassed conversion for matching 32-bit RGB surfaces, and shortened failed audio-open retry delays from 2 seconds to 160 ms. These are source-confirmed inefficiencies, not measured speedups. First-run sound synthesis (sndcache.pcm and drum.pcm) remains a likely startup bottleneck; collect launch.log and debug.txt on first and second launch. No gameplay timing constants or controller mappings changed. Hardware testing required.
+
+## Native audio repair
+
+Physical beta reported no sound. SDL audio thread failures previously fell back to silent mixing; the Q2 DAC also needs explicit PCM mode and unmute. Native ALSA now uses the existing NXEngine mixer with nonblocking writes, retrying device open during gameplay, honors jack/Bluetooth/USB routes, reads actual mono/swap integers, and mutes the DAC on close. Reference: Carbon-66/Q2-ClassiCube/q2/Audio_Q2.c. QEMU smoke intentionally remains silent. Hardware audio, underrun behavior and route compatibility remain unverified.

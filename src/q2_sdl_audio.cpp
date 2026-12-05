@@ -6,6 +6,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/ioctl.h>
+#include <fcntl.h>
+#include <dlfcn.h>
+#include <errno.h>
 #include "q2_video.h"
 static unsigned volume=100;
 static int mono,swap;
@@ -15,26 +19,86 @@ static bool synchronous=false;
 static unsigned last_mix,credit;
 static unsigned mix_rate,mix_samples;
 static Uint8 silent_pcm[4096];
+static const char *route="plughw:0,0";
+static char usb_route[64];
+static void *alsa_lib,*pcm;
+static int dac=-1;
+static unsigned retry_at,attempts;
+static bool native_allowed;
+static int (*pcm_open)(void**,const char*,int,int);
+static int (*pcm_params)(void*,int,int,unsigned,unsigned,int,unsigned);
+static long (*pcm_write)(void*,const void*,unsigned long);
+static int (*pcm_recover)(void*,int,int);
+static int (*pcm_close)(void*);
+static int (*pcm_drop)(void*);
+static void close_native(){
+ if(pcm){pcm_drop(pcm);pcm_close(pcm);pcm=NULL;}
+ if(dac>=0){int on=1;ioctl(dac,0xc0044d1fu,&on);close(dac);dac=-1;}
+}
+static bool load_native(){
+ alsa_lib=dlopen("libasound.so.2",RTLD_NOW|RTLD_LOCAL);
+ if(!alsa_lib){fprintf(stderr,"q2 audio: libasound: %s\n",dlerror());return false;}
+#define LOAD(name,symbol) do { *(void **)(&name)=dlsym(alsa_lib,symbol); if(!name)return false; } while(0)
+ LOAD(pcm_open,"snd_pcm_open");LOAD(pcm_params,"snd_pcm_set_params");
+ LOAD(pcm_write,"snd_pcm_writei");LOAD(pcm_recover,"snd_pcm_recover");
+ LOAD(pcm_close,"snd_pcm_close");LOAD(pcm_drop,"snd_pcm_drop");
+#undef LOAD
+ return true;
+}
+static void try_native(unsigned now){
+ if(!native_allowed||pcm||attempts>=50||(int)(now-retry_at)<0)return;
+ retry_at=now+100;attempts++;
+ int rc=pcm_open(&pcm,route,0,1); /* nonblocking playback */
+ if(rc<0){pcm=NULL;if(attempts==1||attempts==50)fprintf(stderr,"q2 audio: open %s rc=%d\n",route,rc);return;}
+ bool jack=!strcmp(route,"plughw:0,0");
+ rc=pcm_params(pcm,2,3,2,mix_rate,1,jack?80000:200000);
+ if(rc<0){fprintf(stderr,"q2 audio: params %s rc=%d\n",route,rc);close_native();return;}
+ if(jack){dac=open("/dev/shanling_dac",O_RDWR|O_CLOEXEC);if(dac>=0){int off=0;
+ int a=ioctl(dac,0xc0044d1bu,&off),b=ioctl(dac,0xc0044d1fu,&off);
+ fprintf(stderr,"q2 audio: DAC PCM=%d unmute=%d\n",a,b);}}
+ fprintf(stderr,"q2 audio: native ALSA %s %u Hz\n",route,mix_rate);
+}
+static int read_flag(const char *path){
+ int value=0,fd=open(path,O_RDONLY|O_CLOEXEC);
+ if(fd>=0){if(read(fd,&value,sizeof value)!=(ssize_t)sizeof value)value=0;close(fd);}
+ return value!=0;
+}
+static void select_route(const char *arg){
+ if(!arg)return;
+ if(!strcmp(arg,"plughw:0,0")||!strcmp(arg,"plug:bluealsa")||!strcmp(arg,"-"))route=arg;
+ else if(!strcmp(arg,"usb")){
+  FILE *f=fopen("/proc/asound/cards","r");char line[256];int card=-1;
+  if(f){while(fgets(line,sizeof line,f)){if(strstr(line,"USB-Audio")&&sscanf(line,"%d",&card)==1)break;card=-1;}fclose(f);}
+  if(card>=0){snprintf(usb_route,sizeof usb_route,"plughw:%d,0",card);route=usb_route;}else route="-";
+ }
+}
+
 extern "C" void q2_audio_tick(){
  if(!synchronous)return;
  unsigned now=SDL_GetTicks(),elapsed=now-last_mix;last_mix=now;
+ try_native(now);
  if(elapsed>100)elapsed=100;
  credit+=elapsed*mix_rate;
  while(credit>=mix_samples*1000){
   credit-=mix_samples*1000;
   memset(silent_pcm,0,mix_samples*4);
   if(mix)mix(mix_data,silent_pcm,mix_samples*4);
+  if(pcm){
+   q2_audio_transform((int16_t*)silent_pcm,mix_samples,volume,mono,swap);
+   long n=pcm_write(pcm,silent_pcm,mix_samples);
+   if(n<0&&n!=-EAGAIN&&pcm_recover(pcm,(int)n,1)<0){fprintf(stderr,"q2 audio: PCM write failed %ld\\n",n);close_native();}
+  }
  }
 }
 static int synchronous_audio(SDL_AudioSpec *desired,SDL_AudioSpec *obtained){
  if(!desired->samples||desired->samples>1024||desired->freq<=0||desired->freq>48000)return -1;
  *obtained=*desired;obtained->size=desired->samples*4;obtained->silence=0;
  mix_rate=desired->freq;mix_samples=desired->samples;credit=0;last_mix=SDL_GetTicks();synchronous=true;
- fprintf(stderr,"q2 audio: synchronous silent mixer (no audio thread)\n");return 0;
+ fprintf(stderr,"q2 audio: synchronous mixer (native PCM when available)\n");return 0;
 }
 extern "C" void __real_SDL_CloseAudio(void);
 extern "C" void __wrap_SDL_CloseAudio(void){
- synchronous=false;__real_SDL_CloseAudio();mix=NULL;
+ synchronous=false;close_native();__real_SDL_CloseAudio();mix=NULL;
 }
 static void SDLCALL audio_callback(void *,Uint8 *stream,int len){
  memset(stream,0,(size_t)len);
@@ -49,23 +113,11 @@ extern "C" int __wrap_SDL_OpenAudio(SDL_AudioSpec *desired,SDL_AudioSpec *obtain
  spec.callback=audio_callback;spec.userdata=NULL;
  const char *smoke=getenv("Q2_CAVESTORY_SMOKE");
  if(smoke&&!strcmp(smoke,"1"))return synchronous_audio(desired,obtained);
- /* Preserve the engine's sample clock and lock/callback semantics via SDL. */
- for(int attempt=0;attempt<3;attempt++){
-  if(__real_SDL_OpenAudio(&spec,obtained)==0){
-   if(obtained->freq==desired->freq&&obtained->format==desired->format&&obtained->channels==2)return 0;
-   __real_SDL_CloseAudio();break;
-  }
-  if(attempt<2)SDL_Delay(80);
- }
- fprintf(stderr,"q2 audio: ALSA unavailable, trying silent SDL driver\n");
- SDL_QuitSubSystem(SDL_INIT_AUDIO);
- setenv("SDL_AUDIODRIVER","dummy",1);
- if(SDL_InitSubSystem(SDL_INIT_AUDIO)<0)return synchronous_audio(desired,obtained);
- if(__real_SDL_OpenAudio(&spec,obtained)<0)return synchronous_audio(desired,obtained);
- if(obtained->freq!=desired->freq||obtained->format!=desired->format||obtained->channels!=2){
-  __real_SDL_CloseAudio();return synchronous_audio(desired,obtained);
- }
- return 0;
+ /* Use the engine mixer on the main thread, with native nonblocking ALSA.
+    This avoids SDL audio-thread creation failures on stock firmware. */
+ native_allowed=strcmp(route,"-")!=0&&load_native();
+ attempts=0;retry_at=SDL_GetTicks();
+ return synchronous_audio(desired,obtained);
 }
 /* The stock Q2 loader may skip executable constructors. A sentinel
  * prevents double initialization on loaders which run them normally. */
@@ -104,12 +156,11 @@ extern "C" int __wrap_main(int argc,char **argv){
   atexit(q2_video_close);
  }
  if(!getenv("SDL_VIDEODRIVER"))setenv("SDL_VIDEODRIVER","dummy",1);
- if(!getenv("SDL_AUDIODRIVER"))setenv("SDL_AUDIODRIVER","alsa",1);
- if(argc>1&&(!strcmp(argv[1],"plughw:0,0")||!strcmp(argv[1],"plug:bluealsa")))
-  setenv("AUDIODEV",argv[1],1);
+ setenv("SDL_AUDIODRIVER","dummy",1);
+ if(argc>1)select_route(argv[1]);
  if(argc>2)volume=q2_audio_volume(argv[2]);
- mono=access("/tmp/q2mono",F_OK)==0;
- swap=access("/tmp/q2swap",F_OK)==0;
+ mono=read_flag("/tmp/q2mono");
+ swap=read_flag("/tmp/q2swap");
  /* Q2 launcher arguments are not NXEngine command-line options. */
  int rc=__real_main(1,argv);
  fprintf(stderr,"q2: engine exited %d\n",rc);
