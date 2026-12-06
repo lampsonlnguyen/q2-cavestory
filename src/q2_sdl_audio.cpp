@@ -31,6 +31,7 @@ static long (*pcm_write)(void*,const void*,unsigned long);
 static int (*pcm_recover)(void*,int,int);
 static int (*pcm_close)(void*);
 static int (*pcm_drop)(void*);
+static long (*pcm_avail)(void*);
 static void close_native(){
  if(pcm){pcm_drop(pcm);pcm_close(pcm);pcm=NULL;}
  if(dac>=0){int on=1;ioctl(dac,0xc0044d1fu,&on);close(dac);dac=-1;}
@@ -42,6 +43,7 @@ static bool load_native(){
  LOAD(pcm_open,"snd_pcm_open");LOAD(pcm_params,"snd_pcm_set_params");
  LOAD(pcm_write,"snd_pcm_writei");LOAD(pcm_recover,"snd_pcm_recover");
  LOAD(pcm_close,"snd_pcm_close");LOAD(pcm_drop,"snd_pcm_drop");
+ LOAD(pcm_avail,"snd_pcm_avail_update");
 #undef LOAD
  return true;
 }
@@ -73,21 +75,38 @@ static void select_route(const char *arg){
  }
 }
 
+static void mix_block(){
+ memset(silent_pcm,0,mix_samples*4);
+ if(mix)mix(mix_data,silent_pcm,mix_samples*4);
+}
+/* With a device, the DAC clock paces mixing: top the ALSA buffer up each
+   tick, so the engine mixer can neither drift ahead nor fall behind. */
+static void fill_native(){
+ long avail=pcm_avail(pcm);
+ if(avail<0){
+  if(pcm_recover(pcm,(int)avail,1)<0){fprintf(stderr,"q2 audio: recover failed %ld\n",avail);close_native();return;}
+  avail=pcm_avail(pcm);
+  if(avail<0)return;
+ }
+ for(int blocks=0;avail>=(long)mix_samples&&blocks<8;blocks++,avail-=mix_samples){
+  mix_block();
+  q2_audio_transform((int16_t*)silent_pcm,mix_samples,volume,mono,swap);
+  long n=pcm_write(pcm,silent_pcm,mix_samples);
+  if(n==-EAGAIN)break;
+  if(n<0&&pcm_recover(pcm,(int)n,1)<0){fprintf(stderr,"q2 audio: PCM write failed %ld\n",n);close_native();break;}
+ }
+}
 extern "C" void q2_audio_tick(){
  if(!synchronous)return;
  unsigned now=SDL_GetTicks(),elapsed=now-last_mix;last_mix=now;
  try_native(now);
+ if(pcm){credit=0;fill_native();return;}
+ /* No device (yet): keep the engine's sound clock running in real time. */
  if(elapsed>100)elapsed=100;
  credit+=elapsed*mix_rate;
  while(credit>=mix_samples*1000){
   credit-=mix_samples*1000;
-  memset(silent_pcm,0,mix_samples*4);
-  if(mix)mix(mix_data,silent_pcm,mix_samples*4);
-  if(pcm){
-   q2_audio_transform((int16_t*)silent_pcm,mix_samples,volume,mono,swap);
-   long n=pcm_write(pcm,silent_pcm,mix_samples);
-   if(n<0&&n!=-EAGAIN&&pcm_recover(pcm,(int)n,1)<0){fprintf(stderr,"q2 audio: PCM write failed %ld\\n",n);close_native();}
-  }
+  mix_block();
  }
 }
 static int synchronous_audio(SDL_AudioSpec *desired,SDL_AudioSpec *obtained){
@@ -95,6 +114,18 @@ static int synchronous_audio(SDL_AudioSpec *desired,SDL_AudioSpec *obtained){
  *obtained=*desired;obtained->size=desired->samples*4;obtained->silence=0;
  mix_rate=desired->freq;mix_samples=desired->samples;credit=0;last_mix=SDL_GetTicks();synchronous=true;
  fprintf(stderr,"q2 audio: synchronous mixer (native PCM when available)\n");return 0;
+}
+/* SDL's own SDL_MixAudio takes its sample format from the opened device.
+   The real SDL_OpenAudio is never called here, so it would see format 0 and
+   mix nothing: the engine's sounds and music were silent. Mix S16 directly. */
+extern "C" void __wrap_SDL_MixAudio(Uint8 *dst,const Uint8 *src,Uint32 len,int vol){
+ if(vol<=0)return;
+ if(vol>SDL_MIX_MAXVOLUME)vol=SDL_MIX_MAXVOLUME;
+ int16_t *d=(int16_t*)dst;const int16_t *s=(const int16_t*)src;
+ for(Uint32 i=0;i<len/2;i++){
+  int v=d[i]+s[i]*vol/SDL_MIX_MAXVOLUME;
+  d[i]=(int16_t)(v>32767?32767:v<-32768?-32768:v);
+ }
 }
 extern "C" void __real_SDL_CloseAudio(void);
 extern "C" void __wrap_SDL_CloseAudio(void){

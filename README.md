@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: M1 cross-build pending; M2 framebuffer, M3 controls and M4 audio prototypes implemented; M5 persistent-directory launcher implemented; CI and hardware validation pending.**
+**Status: v0.2.0-beta — native MIPS build, framebuffer, Q2/Bluetooth controls, ALSA audio and offline card ZIP implemented; hardware performance and audio validation pending.**
 
 ## Goals
 
@@ -212,3 +212,15 @@ Physical beta feedback reported slow startup and gameplay. Removed redundant fra
 ## Native audio repair
 
 Physical beta reported no sound. SDL audio thread failures previously fell back to silent mixing; the Q2 DAC also needs explicit PCM mode and unmute. Native ALSA now uses the existing NXEngine mixer with nonblocking writes, retrying device open during gameplay, honors jack/Bluetooth/USB routes, reads actual mono/swap integers, and mutes the DAC on close. Reference: Carbon-66/Q2-ClassiCube/q2/Audio_Q2.c. QEMU smoke intentionally remains silent. Hardware audio, underrun behavior and route compatibility remain unverified.
+
+## Performance pass 2 and silent-audio fix (v0.2.0-beta)
+
+Profiled on a host build of the exact target engine (same patches, SDL dummy video, scripted input; `q2 perf` lines below come from the same code on the Q2).
+
+- **Silent audio root cause:** SDL_MixAudio takes its format from an opened SDL audio device; the Q2 path never calls the real SDL_OpenAudio, so every sslib channel mixed to silence. `SDL_MixAudio` is now wrapped with a direct S16 mixer. With a PCM open, mixing is paced by `snd_pcm_avail_update` (DAC clock) instead of SDL_GetTicks, so the mixer cannot drift and nonblocking writes no longer drop blocks.
+- **Music hitches:** Organya synthesised 2 s of 16-channel audio in one tick (worst host tick 9.8 ms, roughly ten times that on the Q2) and two buffers at every music change. Generation is now incremental (a few beats per tick, at least twice real time) with 600 ms buffers; output samples are unchanged. Worst host org step: 0.3 ms.
+- **Frame output:** the RGB565 engine surface is rotated and expanded through two 256-entry tables in one pass, composed per row in cached memory and copied to the framebuffer once; the touch overlay is a premultiplied layer rebuilt only when its state changes; the framebuffer is never read; static borders are rewritten only when a page's overlay geometry changes. Host present cost fell from 0.285 to 0.18 ms; the bigger Q2 gain is removing the uncached framebuffer reads.
+- **First launch:** `sndcache.pcm` and `drum.pcm` are generated at package time (`tools/sound-cache-host.cpp`); they are byte-identical to the engine's own output.
+- **Measurement:** `launch.log` gets a `q2 perf:` line every 10 s (ticks/s, average and worst tick, ticks over 20 ms). Host: 50.0 ticks/s, average 0.4 ms.
+
+Hardware frame timing and audio routes still need confirmation on a Q2.

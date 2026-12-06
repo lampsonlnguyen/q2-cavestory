@@ -7,7 +7,7 @@ import zipfile
 
 REQUIRED = ("data/npc.tbl", "stage.dat", "wavetable.dat", "org/theme.org",
             "pxt/fx01.pxt", "endpic/credit01.bmp", "sprites.sif",
-            "tilekey.dat", "smalfont.bmp", "LICENSE")
+            "tilekey.dat", "smalfont.bmp", "LICENSE", "sndcache.pcm", "drum.pcm")
 ROOT = Path(__file__).resolve().parent.parent
 
 def collect(assets):
@@ -21,7 +21,7 @@ def collect(assets):
         if not p.is_file():
             continue
         rel = p.relative_to(assets)
-        if p.suffix.lower() in {".exe", ".dll"} or p.name.lower().startswith("profile") or p.name.lower() in {"settings.dat", "debug.txt", "launch.log", "launch-previous.log", "sndcache.pcm"} or rel.parts[0] == "replay":
+        if p.suffix.lower() in {".exe", ".dll"} or p.name.lower().startswith("profile") or p.name.lower() in {"settings.dat", "debug.txt", "launch.log", "launch-previous.log"} or rel.parts[0] == "replay":
             continue
         files.append((p, rel.as_posix()))
     return files

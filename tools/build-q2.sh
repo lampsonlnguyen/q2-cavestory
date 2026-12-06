@@ -25,6 +25,7 @@ mkdir -p build/q2
 "$Q2_CC" $flags $headers -c src/q2_controls.c -o "$PWD/build/q2/controls.o"
 "$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_controls.cpp -o "$PWD/build/q2/sdl-controls.o"
 "$Q2_CC" $flags $headers -c src/q2_audio.c -o "$PWD/build/q2/audio.o"
+"$Q2_CC" $flags $headers -c src/q2_perf.c -o "$PWD/build/q2/perf.o"
 "$Q2_CXX" $flags $headers $cxxheaders -std=gnu++98 -I"$sdl/include" -c src/q2_sdl_audio.cpp -o "$PWD/build/q2/sdl-audio.o"
 bash tools/prepare-target.sh
 make -C build/nxengine-target -f Makefile.linux clean
@@ -33,8 +34,8 @@ make -C build/nxengine-target -f Makefile.linux -j"${JOBS:-2}" BUILD=shared \
   "CFLAGS=$flags $headers" "CXXFLAGS=$flags $headers $cxxheaders -std=gnu++98" \
   "INCPATH=-I$sdl/include/SDL -I$sdl/include -I." \
   "LFLAGS=$flags -L$old -static-libstdc++ -L$sysroot/lib -L$sdl/lib -Wl,-rpath-link,$sdl/lib -Wl,--dynamic-linker,/lib/ld-linux-mipsn8.so.1 -Wl,--no-warn-mismatch" \
-  "OBJCOMP=$PWD/build/q2/runtime.o $PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o" \
-  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=SDL_CloseAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
+  "OBJCOMP=$PWD/build/q2/runtime.o $PWD/build/q2/video.o $PWD/build/q2/sdl-video.o $PWD/build/q2/controls.o $PWD/build/q2/sdl-controls.o $PWD/build/q2/audio.o $PWD/build/q2/sdl-audio.o $PWD/build/q2/perf.o" \
+  "LIBS_SHARED=-Wl,--wrap=SDL_Flip -Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_OpenAudio -Wl,--wrap=SDL_CloseAudio -Wl,--wrap=SDL_MixAudio -Wl,--wrap=main -lSDL -lm -ldl -lpthread -lrt -Wl,--no-as-needed -l:ld-linux-mipsn8.so.1"
 mkdir -p build/q2
 cp build/nxengine-target/nx build/q2/nx
 patchelf --remove-needed ld-linux-mipsn8.so.1 build/q2/nx

@@ -52,8 +52,26 @@ extern "C" int __wrap_SDL_Flip(SDL_Surface *surface)
         opened=true;
         fprintf(stderr,"q2: first engine frame %dx%d\n",surface->w,surface->h);
     }
-    int rc=convert(surface);
-    if (rc<0 || q2_video_present(pixels,GAME_W)<0) {
+    int rc;
+    const SDL_PixelFormat *f=surface->format;
+    if (f->BytesPerPixel==2 && f->Rmask==0xf800 && f->Gmask==0x07e0 && f->Bmask==0x001f) {
+        /* NXEngine's 16bpp screen: rotate and expand in one pass. */
+        if (SDL_MUSTLOCK(surface)&&SDL_LockSurface(surface)<0) rc=-1;
+        else {
+            rc=q2_video_present16((const uint16_t*)surface->pixels,surface->pitch/2);
+            if (SDL_MUSTLOCK(surface)) SDL_UnlockSurface(surface);
+        }
+    } else if (f->BytesPerPixel==4 && f->Rmask==0xff0000 && f->Gmask==0xff00 && f->Bmask==0xff && !(surface->pitch&3)) {
+        if (SDL_MUSTLOCK(surface)&&SDL_LockSurface(surface)<0) rc=-1;
+        else {
+            rc=q2_video_present((const uint32_t*)surface->pixels,surface->pitch/4);
+            if (SDL_MUSTLOCK(surface)) SDL_UnlockSurface(surface);
+        }
+    } else {
+        rc=convert(surface);
+        if (rc>=0) rc=q2_video_present(pixels,GAME_W);
+    }
+    if (rc<0) {
         fprintf(stderr,"q2 video: frame conversion/presentation failed\n");
         exit(1);
     }

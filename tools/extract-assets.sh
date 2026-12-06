@@ -19,7 +19,13 @@ g++ -std=gnu++98 -O2 -I"$engine" $(sdl-config --cflags) \
  "$engine/extract/extractfiles.cpp" "$engine/extract/extractstages.cpp" \
  "$engine/extract/crc.cpp" "$engine/stagedata.cpp" -o "$tmp/extract"
 (cd "$tmp/game" && "$tmp/extract")
-for name in stage.dat wavetable.dat org/theme.org pxt/fx01.pxt endpic/credit01.bmp; do
+# Synthesise the sound-effect and drum caches here rather than on first launch.
+g++ -std=gnu++98 -O2 -I"$engine" $(sdl-config --cflags) \
+ "$root/tools/sound-cache-host.cpp" "$engine/sound/pxt.cpp" "$engine/sound/org.cpp" \
+ "$engine/sound/sslib.cpp" "$engine/common/misc_comm.cpp" "$engine/common/stat.cpp" \
+ $(sdl-config --libs) -o "$tmp/sound-cache"
+(cd "$tmp/game" && "$tmp/sound-cache" >/dev/null && rm -f debug.txt)
+for name in stage.dat wavetable.dat org/theme.org pxt/fx01.pxt endpic/credit01.bmp sndcache.pcm drum.pcm; do
  test -s "$tmp/game/$name"
 done
 for name in sprites.sif tilekey.dat smalfont.bmp DroidSansMono.ttf font.ttf LICENSE DroidSM_Font_License.txt; do
