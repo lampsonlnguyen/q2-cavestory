@@ -174,6 +174,7 @@ extern "C" int __wrap_main(int argc,char **argv){
  if(!app)return 1;
  char *slash=strrchr(app,'/');
  if(slash){*slash=0;if(chdir(*app?app:"/")!=0){free(app);return 1;}}
+ else if(getenv("Q2_APP_DIR")&&*getenv("Q2_APP_DIR")&&chdir(getenv("Q2_APP_DIR"))!=0){free(app);return 1;}  /* Q2 Pod 2.x: .cavestory or .q2/apps/cavestory */
  free(app);
  rename("launch.log","launch-previous.log");
  if(!freopen("launch.log","w",stderr))return 1;
