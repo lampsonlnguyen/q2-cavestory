@@ -2,7 +2,7 @@
 
 Native port of the original 2004 Cave Story (Doukutsu Monogatari) for Shanling Q2 running Q2 Pod.
 
-**Status: v0.2.0-beta — native MIPS build, framebuffer, Q2/Bluetooth controls, ALSA audio and offline card ZIP implemented; hardware performance and audio validation pending.**
+**Status: v0.2.1-beta — native MIPS build, framebuffer, Q2/Bluetooth controls, ALSA audio and offline card ZIP implemented; hardware performance and audio validation pending.**
 
 ## Goals
 
